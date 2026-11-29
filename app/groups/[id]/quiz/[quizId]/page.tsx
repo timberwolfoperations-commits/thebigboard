@@ -1,6 +1,9 @@
+import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
+import { createServiceClient } from "@/lib/supabase/service";
+import { SignInButton } from "@/components/AuthButtons";
 import { awardQuizWinner } from "@/lib/quiz-actions";
 import { getAvatarMap } from "@/lib/avatars";
 import { Avatar } from "@/components/Avatar";
@@ -24,6 +27,49 @@ function fmtClose(iso: string): string {
   });
 }
 
+// Share-link preview: the quiz's own title in the link card, not the
+// generic "The Big Board". Runs with the service client so link crawlers
+// — never signed in — still get the name. Falls back to generic when
+// the quiz can't be read. The og:image itself comes from the
+// opengraph-image.tsx route in this folder (file convention).
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ id: string; quizId: string }>;
+}): Promise<Metadata> {
+  const { id, quizId } = await params;
+  try {
+    const supabase = createServiceClient();
+    const [{ data: quiz }, { data: group }] = await Promise.all([
+      supabase
+        .from("quizzes")
+        .select("title, category_label, question_count, close_at")
+        .eq("id", quizId)
+        .maybeSingle(),
+      supabase.from("groups").select("name").eq("id", id).maybeSingle(),
+    ]);
+    if (!quiz) return { title: "The Big Board" };
+    const title = `${quiz.title} — The Big Board`;
+    const close = new Date(quiz.close_at).toLocaleString("en-US", {
+      timeZone: "America/New_York",
+      weekday: "short",
+      month: "short",
+      day: "numeric",
+      hour: "numeric",
+      minute: "2-digit",
+    });
+    const description = `${group?.name ?? "A quiz"} · ${quiz.category_label} · ${quiz.question_count} questions · closes ${close} ET`;
+    return {
+      title,
+      description,
+      openGraph: { title, description, type: "website" },
+      twitter: { card: "summary_large_image", title, description },
+    };
+  } catch {
+    return { title: "The Big Board" };
+  }
+}
+
 export default async function QuizPage({
   params,
 }: {
@@ -34,7 +80,61 @@ export default async function QuizPage({
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user) redirect("/");
+  if (!user) {
+    // Public preview for share links: a crawler or signed-out visitor
+    // sees the quiz's title and the sign-in prompt — that's the point of
+    // the link. The questions, runs, and scores stay behind sign-in.
+    // Falls back to the old "/" bounce if the quiz can't be read
+    // without a session.
+    try {
+      const service = createServiceClient();
+      const [{ data: quiz }, { data: group }] = await Promise.all([
+        service
+          .from("quizzes")
+          .select("title, category_label, question_count, close_at")
+          .eq("id", quizId)
+          .maybeSingle(),
+        service.from("groups").select("name").eq("id", id).maybeSingle(),
+      ]);
+      if (!quiz) redirect(`/groups/${id}`);
+      const closed = new Date(quiz.close_at).getTime() <= Date.now();
+      return (
+        <div className="space-y-5">
+          <div>
+            <Link
+              href={`/groups/${id}`}
+              className="text-[13px] text-slate-500 underline-offset-4 hover:underline"
+            >
+              ← {group?.name ?? "Group"}
+            </Link>
+            <h1 className="mt-1.5 font-display text-4xl font-bold uppercase leading-none tracking-wide">
+              {quiz.title}
+            </h1>
+            <p className="mt-1.5 text-xs font-semibold uppercase tracking-wider text-slate-500">
+              {quiz.category_label} · {quiz.question_count} questions ·{" "}
+              {closed ? (
+                <span className="font-semibold text-red-600">closed</span>
+              ) : (
+                <span>
+                  closes <span className="font-semibold">{fmtClose(quiz.close_at)} ET</span>
+                </span>
+              )}
+            </p>
+          </div>
+          <Card>
+            <p className="text-sm text-slate-700">
+              Sign in to play the quiz.
+            </p>
+            <div className="mt-4">
+              <SignInButton next={`/groups/${id}/quiz/${quizId}`} />
+            </div>
+          </Card>
+        </div>
+      );
+    } catch {
+      redirect("/");
+    }
+  }
 
   const { data: quiz } = await supabase.from("quizzes").select("*").eq("id", quizId).single();
   if (!quiz) redirect(`/groups/${id}`);
