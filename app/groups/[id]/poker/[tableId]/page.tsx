@@ -1,6 +1,9 @@
+import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
+import { createServiceClient } from "@/lib/supabase/service";
+import { SignInButton } from "@/components/AuthButtons";
 import {
   getPokerTableView,
   type PokerActionLogRow,
@@ -145,12 +148,111 @@ function isRedirectError(e: unknown): boolean {
   );
 }
 
+// Share-link preview: the table's own name in the link card, not the
+// generic "The Big Board". Runs with the service client so link crawlers
+// — never signed in — still get the name. Falls back to generic when
+// the table can't be read. The og:image itself comes from the
+// opengraph-image.tsx route in this folder (file convention).
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ id: string; tableId: string }>;
+}): Promise<Metadata> {
+  const { id, tableId } = await params;
+  try {
+    const supabase = createServiceClient();
+    const [{ data: table }, { data: group }] = await Promise.all([
+      supabase
+        .from("poker_tables")
+        .select("name, status, hand_no")
+        .eq("id", tableId)
+        .maybeSingle(),
+      supabase.from("groups").select("name").eq("id", id).maybeSingle(),
+    ]);
+    if (!table) return { title: "The Big Board" };
+    const title = `${table.name} — The Big Board`;
+    const state =
+      table.status === "lobby"
+        ? "Lobby"
+        : table.status === "complete"
+          ? "Complete"
+          : `Hand ${table.hand_no}`;
+    const description = `${group?.name ?? "A poker table"} · Poker · ${state}`;
+    return {
+      title,
+      description,
+      openGraph: { title, description, type: "website" },
+      twitter: { card: "summary_large_image", title, description },
+    };
+  } catch {
+    return { title: "The Big Board" };
+  }
+}
+
 export default async function PokerTablePage({
   params,
 }: {
   params: Promise<{ id: string; tableId: string }>;
 }) {
   const { id, tableId } = await params;
+
+  // Public preview for share links: a crawler or signed-out visitor
+  // sees the table's name and the sign-in prompt — that's the point of
+  // the link. The seats, hands, and cards stay behind sign-in.
+  // getPokerTableView below redirects when there's no user, so the
+  // check has to happen before it runs.
+  const previewClient = await createClient();
+  const {
+    data: { user: previewUser },
+  } = await previewClient.auth.getUser();
+  if (!previewUser) {
+    try {
+      const service = createServiceClient();
+      const [{ data: table }, { data: group }] = await Promise.all([
+        service
+          .from("poker_tables")
+          .select("name, status, hand_no")
+          .eq("id", tableId)
+          .maybeSingle(),
+        service.from("groups").select("name").eq("id", id).maybeSingle(),
+      ]);
+      if (!table) redirect(`/groups/${id}`);
+      const state =
+        table.status === "lobby"
+          ? "Lobby — waiting for players"
+          : table.status === "complete"
+            ? "Complete"
+            : `Hand ${table.hand_no} in progress`;
+      return (
+        <div className="space-y-5">
+          <div>
+            <Link
+              href={`/groups/${id}`}
+              className="text-[13px] text-slate-500 underline-offset-4 hover:underline"
+            >
+              ← {group?.name ?? "Group"}
+            </Link>
+            <h1 className="mt-1.5 font-display text-4xl font-bold uppercase leading-none tracking-wide">
+              {table.name}
+            </h1>
+            <p className="mt-1.5 text-xs font-semibold uppercase tracking-wider text-slate-500">
+              Poker · {state}
+            </p>
+          </div>
+          <Card>
+            <p className="text-sm text-slate-700">
+              Sign in to take your seat at the table.
+            </p>
+            <div className="mt-4">
+              <SignInButton next={`/groups/${id}/poker/${tableId}`} />
+            </div>
+          </Card>
+        </div>
+      );
+    } catch {
+      redirect("/");
+    }
+  }
 
   let view: PokerTableView;
   try {
