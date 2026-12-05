@@ -155,8 +155,7 @@ export default function PickemForm({
               const s = e.target.value as "NFL" | "MLB" | "CFB" | "CBB";
               setSport(s);
               setLockAt(null); // new slate, new default lock
-              if (s === "CFB") setVariant("standard"); // no CFB boxscores yet, so no props
-              if (s === "CBB" && variant === "over_under") setVariant("standard"); // no CBB boxscores either
+              if ((s === "CFB" || s === "CBB") && variant === "over_under") setVariant("standard"); // no college boxscores, so no props
             }}
             className={inputClass}
           >
