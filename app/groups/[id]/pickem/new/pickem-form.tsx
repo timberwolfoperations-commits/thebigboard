@@ -234,7 +234,7 @@ export default function PickemForm({
                 : sport === "MLB"
                   ? "The next game is checked by default — check any other games the pool covers. Winners fill in automatically from the scores feed."
                   : sport === "CFB"
-                    ? "Top-25 games only, all checked by default — uncheck any you don't want. Winners fill in automatically from the scores feed."
+                    ? "All checked by default — uncheck any you don't want. Winners fill in automatically from the scores feed."
                     : sport === "CBB"
                       ? isConfidence
                         ? "Top games only — ranked teams and big-conference games — all checked by default. Each player picks any 5 and ranks them 5 to 1. Winners fill in automatically from the scores feed."

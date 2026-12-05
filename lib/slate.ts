@@ -142,21 +142,29 @@ export async function loadMlbSlateGames(
 // team) kicking off in the next 4 days — covers Saturday plus any weekday
 // ranked matchups. All come checked by default: the slate IS the top 25.
 // Same empty-table fallback as the other loaders: sync once from ESPN.
+//
+// Championship week / bowl season exception: when fewer than 5 ranked
+// games fall in the window (a Top 5 Confidence pool needs at least 5),
+// widen to every CFB game in the window. The sync upserts all games and
+// only flags is_top25, so the unranked title games are already in the
+// table — this just stops filtering them out. On those weeks the whole
+// slate is a handful of title games, so it doesn't flood the checklist;
+// normal weeks keep the top-25 slate unchanged.
 export async function loadCfbSlateGames(
   supabase: Awaited<ReturnType<typeof createClient>>
 ): Promise<SlateGame[]> {
   const now = new Date();
   const horizon = new Date(now.getTime() + 4 * 24 * 3600 * 1000);
 
-  async function read() {
-    const { data } = await supabase
+  async function read(top25Only: boolean) {
+    let query = supabase
       .from("games")
       .select("id, label, starts_at, week, season, home_team, away_team, spread")
       .eq("sport", "CFB")
-      .eq("is_top25", true)
       .gte("starts_at", now.toISOString())
-      .lt("starts_at", horizon.toISOString())
-      .order("starts_at", { ascending: true });
+      .lt("starts_at", horizon.toISOString());
+    if (top25Only) query = query.eq("is_top25", true);
+    const { data } = await query.order("starts_at", { ascending: true });
     return (data ?? []) as {
       id: string;
       label: string;
@@ -169,15 +177,19 @@ export async function loadCfbSlateGames(
     }[];
   }
 
-  let games = await read();
+  let games = await read(true);
   if (games.length === 0) {
     try {
       const { syncCfb } = await import("@/lib/cfb-sync");
       await syncCfb();
-      games = await read();
+      games = await read(true);
     } catch {
       // ESPN hiccup — the form still works, just without the checklist.
     }
+  }
+  if (games.length < 5) {
+    const all = await read(false);
+    if (all.length > games.length) games = all;
   }
 
   return games.map((g) => ({
