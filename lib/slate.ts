@@ -188,7 +188,18 @@ export async function loadCfbSlateGames(
     }
   }
   if (games.length < 5) {
-    const all = await read(false);
+    let all = await read(false);
+    if (all.length < 5) {
+      // Unranked title games may not be in the table yet (older syncs
+      // only fetched ranked games) — sync once and re-read.
+      try {
+        const { syncCfb } = await import("@/lib/cfb-sync");
+        await syncCfb();
+        all = await read(false);
+      } catch {
+        // ESPN hiccup — fall through with whatever is in the table.
+      }
+    }
     if (all.length > games.length) games = all;
   }
 

@@ -10,8 +10,11 @@
 import { createServiceClient } from "./supabase/service";
 import { touchSyncState } from "./sync-state";
 
+// ESPN's default scoreboard only returns games involving Top 25 teams,
+// so unranked games (MAC/American title games) never reached the table.
+// groups=80 is all of FBS; the is_top25 flag still marks ranked games.
 const SCOREBOARD_URL =
-  "https://site.api.espn.com/apis/site/v2/sports/football/college-football/scoreboard";
+  "https://site.api.espn.com/apis/site/v2/sports/football/college-football/scoreboard?groups=80&limit=400";
 
 export interface CfbSyncResult {
   games_upserted: number;
