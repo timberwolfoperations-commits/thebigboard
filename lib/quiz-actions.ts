@@ -1,5 +1,6 @@
 "use server";
 
+import { parseEastern } from "@/lib/eastern";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
@@ -75,8 +76,8 @@ async function memberRole(supabase: SessionClient, groupId: string, userId: stri
 // datetime-local has no timezone; the app is Eastern-first for v1.
 // (Same helper as pickem-actions.)
 function parseEasternLock(raw: string): Date {
-  const d = new Date(`${raw}:00-04:00`); // EDT (Oct). Revisit in EST.
-  if (isNaN(d.getTime())) throw new Error("That close time doesn't parse.");
+  const d = parseEastern(raw);
+  if (!d) throw new Error("That close time doesn't parse.");
   return d;
 }
 

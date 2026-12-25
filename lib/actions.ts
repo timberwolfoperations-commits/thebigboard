@@ -1,6 +1,7 @@
 "use server";
 
 import { randomBytes } from "node:crypto";
+import { parseEastern } from "@/lib/eastern";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
@@ -412,8 +413,8 @@ import { parseScoringFormula, type ScoringFormula } from "./config";
 
 // datetime-local has no timezone; the app is Eastern-first for v1.
 function parseEasternLock(raw: string): Date {
-  const d = new Date(`${raw}:00-04:00`); // EDT (Oct). Revisit in EST.
-  if (isNaN(d.getTime())) throw new Error("That lock time doesn't parse.");
+  const d = parseEastern(raw);
+  if (!d) throw new Error("That lock time doesn't parse.");
   return d;
 }
 
