@@ -175,7 +175,7 @@ export default function PickemGameCard({
           disabled={!canPick}
           action={pick}
         />
-        <span className="shrink-0 text-xs font-semibold text-slate-400">@</span>
+        <span className="shrink-0 text-xs font-semibold text-slate-500">@</span>
         <TeamButton
           gameId={game.id}
           team={home}
@@ -187,7 +187,7 @@ export default function PickemGameCard({
       </div>
       {confidenceMode && sel && (
         <div className="mt-2 flex items-center justify-center gap-1.5">
-          <span className="mr-1 text-[11px] font-semibold uppercase tracking-wide text-slate-400">
+          <span className="mr-1 text-[11px] font-semibold uppercase tracking-wide text-slate-500">
             Rank
           </span>
           {[5, 4, 3, 2, 1].map((r) => {
@@ -216,7 +216,7 @@ export default function PickemGameCard({
               <input type="hidden" name="game_id" value={game.id} />
               <button
                 type="submit"
-                className="rounded-full px-2 py-1 text-[11px] font-semibold text-slate-400 hover:text-red-600"
+                className="rounded-full px-2 py-1 text-[11px] font-semibold text-slate-500 hover:text-red-600"
               >
                 Remove
               </button>
@@ -236,8 +236,8 @@ export default function PickemGameCard({
         ) : (
           <span>
             {fmtKickoff(game.starts_at)} ET
-            {optimisticPick && canPick && <span className="text-slate-400"> · tap to change</span>}
-            {optimisticPick && !canPick && <span className="text-slate-400"> · locked</span>}
+            {optimisticPick && canPick && <span className="text-slate-500"> · tap to change</span>}
+            {optimisticPick && !canPick && <span className="text-slate-500"> · locked</span>}
           </span>
         )}
       </p>

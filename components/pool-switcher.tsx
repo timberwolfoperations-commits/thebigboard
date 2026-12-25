@@ -86,7 +86,7 @@ export default function PoolSwitcher({
           strokeWidth={2.2}
           strokeLinecap="round"
           strokeLinejoin="round"
-          className="h-5 w-5 shrink-0 text-slate-400"
+          className="h-5 w-5 shrink-0 text-slate-500"
           aria-hidden
         >
           <path d="m6 9 6 6 6-6" />
@@ -112,7 +112,7 @@ export default function PoolSwitcher({
           >
             {view === "pools" && (
               <>
-                <p className="px-3 pb-1 pt-2 text-xs font-semibold uppercase tracking-wider text-slate-400">
+                <p className="px-3 pb-1 pt-2 text-xs font-semibold uppercase tracking-wider text-slate-500">
                   Your pools
                 </p>
                 {pools.map((p) => (
@@ -157,7 +157,7 @@ export default function PoolSwitcher({
 
             {view === "groups" && (
               <>
-                <p className="px-3 pb-1 pt-2 text-xs font-semibold uppercase tracking-wider text-slate-400">
+                <p className="px-3 pb-1 pt-2 text-xs font-semibold uppercase tracking-wider text-slate-500">
                   New pool in which group?
                 </p>
                 {groups.map((g) => (
@@ -183,7 +183,7 @@ export default function PoolSwitcher({
 
             {view === "types" && newGroupId && (
               <>
-                <p className="px-3 pb-1 pt-2 text-xs font-semibold uppercase tracking-wider text-slate-400">
+                <p className="px-3 pb-1 pt-2 text-xs font-semibold uppercase tracking-wider text-slate-500">
                   New pool in {groups.find((g) => g.id === newGroupId)?.name ?? "group"}
                 </p>
                 {POOL_TYPES.map((t) => (

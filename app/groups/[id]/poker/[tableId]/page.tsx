@@ -396,7 +396,7 @@ export default async function PokerTablePage({
                   <span className="text-sm font-semibold">
                     {seat.displayName ?? "Player"}
                     {seat.seat_no === mySeatNo && (
-                      <span className="ml-1 text-xs font-normal text-slate-400">(you)</span>
+                      <span className="ml-1 text-xs font-normal text-slate-500">(you)</span>
                     )}
                     {table.created_by === seat.user_id && (
                       <span className="ml-1.5 inline-block rounded border border-[#e9e4da] px-1 py-px align-middle text-[10px] font-bold uppercase tracking-wider text-slate-500">
@@ -718,7 +718,7 @@ export default async function PokerTablePage({
                     <span className="text-sm font-semibold">
                       {seat.displayName ?? "Player"}
                       {seat.seat_no === mySeatNo && (
-                        <span className="ml-1 text-xs font-normal text-slate-400">(you)</span>
+                        <span className="ml-1 text-xs font-normal text-slate-500">(you)</span>
                       )}
                     </span>
                     {tags.map((t) => (

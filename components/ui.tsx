@@ -34,8 +34,10 @@ export function Field({
   );
 }
 
+// text-base on phones: iOS zooms the whole page when a focused field is
+// smaller than 16px.
 export const inputClass =
-  "w-full rounded-xl border border-slate-300 px-3 py-2 text-sm outline-none focus:border-slate-500 focus:ring-2 focus:ring-slate-200";
+  "w-full rounded-xl border border-slate-300 px-3 py-2 text-base outline-none focus:border-slate-500 focus:ring-2 focus:ring-slate-200 sm:text-sm";
 
 // Same as inputClass but without the baked-in w-full. Use this when a
 // field needs an explicit width (w-16, sm:w-24, flex-1...) — stacking

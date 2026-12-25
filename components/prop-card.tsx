@@ -93,7 +93,7 @@ export default function PropCard({
     <Card>
       <p className="mb-1 text-center text-sm font-semibold text-slate-800">
         {line.player_name}
-        {line.team && <span className="ml-1 font-normal text-slate-400">{String(line.team).toUpperCase()}</span>}
+        {line.team && <span className="ml-1 font-normal text-slate-500">{String(line.team).toUpperCase()}</span>}
       </p>
       <p className="mb-2 text-center text-xs font-medium uppercase tracking-wide text-slate-500">
         {line.stat_label}
@@ -130,7 +130,7 @@ export default function PropCard({
       {mySide && (
         <p className="mt-2 text-center text-xs text-slate-500">
           You took {sel}
-          {canPick ? <span className="text-slate-400"> · tap to change</span> : <span className="text-slate-400"> · locked</span>}
+          {canPick ? <span className="text-slate-500"> · tap to change</span> : <span className="text-slate-500"> · locked</span>}
         </p>
       )}
     </Card>

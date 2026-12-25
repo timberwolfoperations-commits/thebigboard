@@ -1,5 +1,6 @@
 "use client";
 
+import { errorText } from "@/lib/user-error";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { refreshScores } from "@/lib/actions";
@@ -23,7 +24,7 @@ export default function RefreshScoresButton() {
       // grid sits stale and it looks like the sync did nothing.
       router.refresh();
     } catch (e: any) {
-      setDetail(e?.message ?? "Sync failed.");
+      setDetail(errorText(e, "Sync failed."));
     } finally {
       setBusy(false);
     }

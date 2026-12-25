@@ -26,6 +26,8 @@
 // This file is pure (no server imports) so client components can
 // share the constants and the email check.
 
+import { UserError } from "./user-error";
+
 export const SITE_COMMISSIONER_EMAIL = "timberwolfoperations@gmail.com";
 
 export const COMMISSIONER_LOCKDOWN = true;
@@ -54,11 +56,11 @@ export function creationLockedFor(user: { email?: string | null } | null | undef
 // so every existing role check (group member, pool commish, group
 // admin) keeps doing its own job underneath.
 export function assertCanCreate(user: { email?: string | null } | null | undefined): void {
-  if (creationLockedFor(user)) throw new Error(LOCKDOWN_MESSAGE);
+  if (creationLockedFor(user)) throw new UserError(LOCKDOWN_MESSAGE);
 }
 
 export function assertCanAdminister(user: { email?: string | null } | null | undefined): void {
-  if (creationLockedFor(user)) throw new Error(LOCKDOWN_ADMIN_MESSAGE);
+  if (creationLockedFor(user)) throw new UserError(LOCKDOWN_ADMIN_MESSAGE);
 }
 
 export type GroupRole = "admin" | "member";
@@ -78,12 +80,12 @@ export function assertCanCreateForGroup(
   user: { email?: string | null } | null | undefined,
   role: GroupRole | null | undefined,
 ): void {
-  if (creationLockedForGroup(user, role)) throw new Error(LOCKDOWN_MESSAGE);
+  if (creationLockedForGroup(user, role)) throw new UserError(LOCKDOWN_MESSAGE);
 }
 
 export function assertCanAdministerForGroup(
   user: { email?: string | null } | null | undefined,
   role: GroupRole | null | undefined,
 ): void {
-  if (creationLockedForGroup(user, role)) throw new Error(LOCKDOWN_ADMIN_MESSAGE);
+  if (creationLockedForGroup(user, role)) throw new UserError(LOCKDOWN_ADMIN_MESSAGE);
 }

@@ -39,7 +39,7 @@ export default function GroupSwitcher({
           strokeWidth={2.2}
           strokeLinecap="round"
           strokeLinejoin="round"
-          className="h-5 w-5 shrink-0 text-slate-400"
+          className="h-5 w-5 shrink-0 text-slate-500"
           aria-hidden
         >
           <path d="m6 9 6 6 6-6" />
@@ -61,7 +61,7 @@ export default function GroupSwitcher({
             role="menu"
             className="absolute left-0 right-0 z-20 mt-3 max-h-[70vh] overflow-auto rounded-2xl border border-slate-200 bg-white p-1.5 shadow-lg sm:right-auto sm:w-96"
           >
-            <p className="px-3 pb-1 pt-2 text-xs font-semibold uppercase tracking-wider text-slate-400">
+            <p className="px-3 pb-1 pt-2 text-xs font-semibold uppercase tracking-wider text-slate-500">
               Your groups
             </p>
             {groups.map((g) => (

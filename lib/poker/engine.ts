@@ -13,6 +13,7 @@
 // card except the viewer's own (plus showdown reveals, which are
 // public by the rules of the game).
 
+import { UserError } from "../user-error";
 import { createDeck, shuffle, type Card, type Rng } from "./cards";
 import { evaluateHand } from "./evaluate";
 
@@ -99,7 +100,7 @@ function nextWithChips(state: HandState, from: number): number {
     const idx = (from + i) % n;
     if (state.seats[idx].inHand) return idx;
   }
-  throw new Error("No seat in the hand");
+  throw new UserError("No seat in the hand");
 }
 
 // First seat at or after `start` (wrapping) that still owes a decision.
@@ -136,13 +137,13 @@ export function nextButton(stacks: number[], currentButton: number): number {
     const idx = (currentButton + i) % n;
     if (stacks[idx] > 0) return idx;
   }
-  throw new Error("No seat with chips for the button");
+  throw new UserError("No seat with chips for the button");
 }
 
 export function startHand(opts: StartHandOptions): HandState {
   const active = opts.stacks.filter((s) => s > 0).length;
-  if (active < 2) throw new Error("Need at least two players with chips to deal a hand");
-  if (opts.stacks[opts.button] <= 0) throw new Error("The button must be a seat with chips");
+  if (active < 2) throw new UserError("Need at least two players with chips to deal a hand");
+  if (opts.stacks[opts.button] <= 0) throw new UserError("The button must be a seat with chips");
 
   const { smallBlind, bigBlind } = blindsForHand(opts.handNumber);
   const seats: SeatState[] = opts.stacks.map((stack, i) => ({
@@ -209,7 +210,7 @@ export function startHand(opts: StartHandOptions): HandState {
 
 function draw(state: HandState): Card {
   const card = state.deck.shift();
-  if (!card) throw new Error("The shoe ran out of cards");
+  if (!card) throw new UserError("The shoe ran out of cards");
   return card;
 }
 
@@ -231,8 +232,8 @@ function commit(state: HandState, s: SeatState, amount: number): void {
 }
 
 export function applyAction(state: HandState, seatIdx: number, action: Action): HandState {
-  if (state.street === "complete") throw new Error("The hand is over");
-  if (state.toAct !== seatIdx) throw new Error(`It is not seat ${seatIdx}'s turn`);
+  if (state.street === "complete") throw new UserError("The hand is over");
+  if (state.toAct !== seatIdx) throw new UserError(`It is not seat ${seatIdx}'s turn`);
   const s = state.seats[seatIdx];
   const owed = state.currentBet - s.committedStreet;
 
@@ -243,12 +244,12 @@ export function applyAction(state: HandState, seatIdx: number, action: Action): 
       break;
     }
     case "check": {
-      if (owed > 0) throw new Error("Cannot check — there is a bet to face");
+      if (owed > 0) throw new UserError("Cannot check — there is a bet to face");
       s.acted = true;
       break;
     }
     case "call": {
-      if (owed <= 0) throw new Error("Nothing to call — check or raise");
+      if (owed <= 0) throw new UserError("Nothing to call — check or raise");
       commit(state, s, owed); // a short stack calls all-in for less
       s.acted = true;
       break;
@@ -285,14 +286,14 @@ function nextSeatIndex(state: HandState, from: number): number {
 // unless the raiser is all-in for less, which is always allowed but
 // does not reopen betting for players who already acted.
 function raiseTo(state: HandState, s: SeatState, to: number): void {
-  if (!s.mayRaise) throw new Error("Betting was not reopened — call or fold");
-  if (to <= state.currentBet) throw new Error("A raise must exceed the current bet");
+  if (!s.mayRaise) throw new UserError("Betting was not reopened — call or fold");
+  if (to <= state.currentBet) throw new UserError("A raise must exceed the current bet");
   const maxTo = s.committedStreet + s.stack;
-  if (to > maxTo) throw new Error("Cannot raise beyond your stack");
+  if (to > maxTo) throw new UserError("Cannot raise beyond your stack");
   const increment = to - state.currentBet;
   const isAllIn = to === maxTo;
   if (increment < state.lastRaiseSize && !isAllIn) {
-    throw new Error(
+    throw new UserError(
       `Raise too small — minimum is to ${state.currentBet + state.lastRaiseSize}`,
     );
   }
@@ -325,7 +326,7 @@ function raiseTo(state: HandState, s: SeatState, to: number): void {
 // The timeout rule from the spec: if no bet is faced, check; if one
 // is, fold. Returns the action — the caller applies it.
 export function timeoutAction(state: HandState): Action {
-  if (state.toAct === null) throw new Error("Nobody is on the clock");
+  if (state.toAct === null) throw new UserError("Nobody is on the clock");
   const s = state.seats[state.toAct];
   return s.committedStreet < state.currentBet ? { type: "fold" } : { type: "check" };
 }
@@ -379,7 +380,7 @@ function advanceStreet(state: HandState): void {
     state.board.push(draw(state));
     state.street = "river";
   } else {
-    throw new Error(`Cannot advance past ${state.street}`);
+    throw new UserError(`Cannot advance past ${state.street}`);
   }
   for (const s of state.seats) {
     s.committedStreet = 0;

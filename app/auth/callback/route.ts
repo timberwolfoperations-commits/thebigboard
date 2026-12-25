@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { safePath } from "@/lib/safe-path";
 import { createClient } from "@/lib/supabase/server";
 import type { EmailOtpType } from "@supabase/supabase-js";
 
@@ -10,7 +11,7 @@ export async function GET(request: Request) {
   const code = searchParams.get("code");
   const token_hash = searchParams.get("token_hash");
   const type = searchParams.get("type") as EmailOtpType | null;
-  const next = searchParams.get("next") ?? "/dashboard";
+  const next = safePath(searchParams.get("next"));
 
   if (code || (token_hash && type)) {
     const supabase = await createClient();

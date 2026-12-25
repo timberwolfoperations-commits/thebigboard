@@ -33,7 +33,7 @@ export default function ExpandableCard({
         >
           <span
             aria-hidden="true"
-            className={`text-base text-slate-400 transition-transform duration-200 ${
+            className={`text-base text-slate-500 transition-transform duration-200 ${
               open ? "rotate-180 text-orange-700" : ""
             }`}
           >

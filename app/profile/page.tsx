@@ -73,7 +73,7 @@ export default async function ProfilePage() {
             <p className="font-display text-6xl font-bold leading-none tabular-nums">
               {myRating?.rating ?? "NR"}
             </p>
-            <p className="mt-1 text-xs font-semibold uppercase tracking-wider text-slate-400">
+            <p className="mt-1 text-xs font-semibold uppercase tracking-wider text-slate-500">
               Player rating
             </p>
           </div>
@@ -99,7 +99,7 @@ export default async function ProfilePage() {
               placeholder="What should the group call you?"
               className="w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm outline-none placeholder:text-slate-400 focus:border-slate-500"
             />
-            <p className="mt-1 text-xs text-slate-400">
+            <p className="mt-1 text-xs text-slate-500">
               This is the name everyone sees on leaderboards and picks.
             </p>
           </div>
@@ -109,7 +109,7 @@ export default async function ProfilePage() {
       <Card>
         <form action={updateAvatar}>
           <p className="text-sm font-semibold text-slate-700">Your mark</p>
-          <p className="mt-1 text-xs text-slate-400">
+          <p className="mt-1 text-xs text-slate-500">
             Sits next to your name on leaderboards. Black &amp; cream, like the
             wordmark. Tap one to set it — saves right away.
           </p>
@@ -156,7 +156,7 @@ export default async function ProfilePage() {
           <Link href="/scoring" className="text-sm font-semibold text-slate-700 underline-offset-4 hover:underline">
             Scoring — commish tools →
           </Link>
-          <p className="mt-1 text-xs text-slate-400">Stat grids and score refresh, for group admins.</p>
+          <p className="mt-1 text-xs text-slate-500">Stat grids and score refresh, for group admins.</p>
         </Card>
       )}
       <Card>

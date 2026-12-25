@@ -161,7 +161,7 @@ export default function PropLinesEditor({
                 type="button"
                 onClick={() => remove(i)}
                 aria-label="Remove line"
-                className="shrink-0 rounded-lg px-2 py-2 text-lg leading-none text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+                className="shrink-0 rounded-lg px-2 py-2 text-lg leading-none text-slate-500 hover:bg-slate-100 hover:text-slate-700"
               >
                 ×
               </button>

@@ -1,5 +1,7 @@
 "use server";
 
+import { UserError, dbError } from "@/lib/user-error";
+import { parseEastern } from "@/lib/eastern";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
@@ -47,6 +49,10 @@ import {
 // payload is built by toServedQuestion — the correct answer is never in
 // it. It only comes back AFTER an answer is recorded, to power the
 // right/wrong flash on a question that player has already burned.
+//
+// Runs, answers and winners are WRITTEN only through the service client,
+// after the same checks: a player who could update their own run row
+// could simply hand themselves a perfect score (migration 035).
 
 type SessionClient = Awaited<ReturnType<typeof createClient>>;
 
@@ -68,15 +74,15 @@ async function memberRole(supabase: SessionClient, groupId: string, userId: stri
     .eq("group_id", groupId)
     .eq("user_id", userId)
     .maybeSingle();
-  if (!data) throw new Error("You're not in this group.");
+  if (!data) throw new UserError("You're not in this group.");
   return data.role as "admin" | "member";
 }
 
-// datetime-local has no timezone; the app is Eastern-first for v1.
+// datetime-local has no timezone; every lock in the app is Eastern.
 // (Same helper as pickem-actions.)
 function parseEasternLock(raw: string): Date {
-  const d = new Date(`${raw}:00-04:00`); // EDT (Oct). Revisit in EST.
-  if (isNaN(d.getTime())) throw new Error("That close time doesn't parse.");
+  const d = parseEastern(raw);
+  if (!d) throw new UserError("That close time doesn't parse.");
   return d;
 }
 
@@ -86,7 +92,7 @@ async function loadQuiz(supabase: SessionClient, quizId: string) {
     .select("*")
     .eq("id", quizId)
     .single();
-  if (error || !quiz) throw new Error("Quiz not found.");
+  if (error || !quiz) throw new UserError("Quiz not found.");
   return quiz as any;
 }
 
@@ -101,7 +107,7 @@ async function loadQuestion(quizId: string, idx: number): Promise<QuizQuestionRo
     .eq("quiz_id", quizId)
     .eq("idx", idx)
     .single();
-  if (error || !data) throw new Error("That question is missing — tell the commish.");
+  if (error || !data) throw new UserError("That question is missing — tell the commish.");
   return data as QuizQuestionRow;
 }
 
@@ -112,11 +118,11 @@ async function serve(
   questionCount: number
 ): Promise<ServedQuestion> {
   const row = await loadQuestion(run.quiz_id, run.current_idx);
-  const { error } = await supabase
+  const { error } = await createServiceClient()
     .from("quiz_runs")
     .update({ served_at: new Date().toISOString() })
     .eq("id", run.id);
-  if (error) throw new Error(error.message);
+  if (error) throw dbError(error);
   return toServedQuestion(row, questionCount);
 }
 
@@ -130,17 +136,17 @@ export async function createQuiz(groupId: string, formData: FormData) {
   const category = QUIZ_CATEGORIES.find(
     (c) => c.label === String(formData.get("category") ?? "Mixed")
   );
-  if (!category) throw new Error("That category isn't on the list.");
+  if (!category) throw new UserError("That category isn't on the list.");
   const difficulty = String(formData.get("difficulty") ?? "medium");
   if (!(QUIZ_DIFFICULTIES as readonly string[]).includes(difficulty)) {
-    throw new Error("Pick easy, medium or hard.");
+    throw new UserError("Pick easy, medium or hard.");
   }
   const count = parseInt(String(formData.get("count") ?? "10"), 10);
   if (!(QUIZ_COUNTS as readonly number[]).includes(count)) {
-    throw new Error("Pick 5, 10 or 15 questions.");
+    throw new UserError("Pick 5, 10 or 15 questions.");
   }
   const closeAt = parseEasternLock(String(formData.get("close_at") ?? ""));
-  if (closeAt.getTime() <= Date.now()) throw new Error("Close time has to be in the future.");
+  if (closeAt.getTime() <= Date.now()) throw new UserError("Close time has to be in the future.");
 
   // Fetch and freeze. Anything short of the full set — bank down, a
   // combo with too few questions — fails creation outright; a silently
@@ -204,10 +210,10 @@ export async function createQuiz(groupId: string, formData: FormData) {
       failure = null;
     }
   }
-  if (failure === "rate_limited") throw new Error(TRIVIA_RATE_LIMIT_MESSAGE);
-  if (failure === "unavailable") throw new Error(TRIVIA_UNAVAILABLE_MESSAGE);
+  if (failure === "rate_limited") throw new UserError(TRIVIA_RATE_LIMIT_MESSAGE);
+  if (failure === "unavailable") throw new UserError(TRIVIA_UNAVAILABLE_MESSAGE);
   if (failure === "short" || results.length !== count) {
-    throw new Error(triviaShortMessage(results.length, count, category.label));
+    throw new UserError(triviaShortMessage(results.length, count, category.label));
   }
 
   const questions = results.map((r, idx) => {
@@ -217,7 +223,7 @@ export async function createQuiz(groupId: string, formData: FormData) {
       (a: unknown) => decodeEntities(String(a ?? "")).trim()
     );
     if (!question || !correct || incorrect.length !== 3 || incorrect.some((a: string) => !a)) {
-      throw new Error("The trivia service sent a broken question — try again.");
+      throw new UserError("The trivia service sent a broken question — try again.");
     }
     // Frozen set of four; the serve-time shuffle is per run. (Shuffled
     // once here too so the stored order carries no tell.)
@@ -242,7 +248,7 @@ export async function createQuiz(groupId: string, formData: FormData) {
     })
     .select("id")
     .single();
-  if (error) throw new Error(error.message);
+  if (error) throw dbError(error);
 
   // Insert-only RLS policy (creator) covers this; no .select(), so no
   // read path is needed or granted.
@@ -252,7 +258,7 @@ export async function createQuiz(groupId: string, formData: FormData) {
   if (qErr) {
     // Don't leave a question-less quiz behind.
     await supabase.from("quizzes").delete().eq("id", quiz.id);
-    throw new Error(qErr.message);
+    throw dbError(qErr);
   }
 
   revalidatePath(`/groups/${groupId}`);
@@ -274,7 +280,7 @@ export async function startQuizRun(quizId: string): Promise<StartResult> {
   const quiz = await loadQuiz(supabase, quizId);
   await memberRole(supabase, quiz.group_id, user.id);
   if (new Date(quiz.close_at).getTime() <= Date.now()) {
-    throw new Error("This quiz has closed.");
+    throw new UserError("This quiz has closed.");
   }
 
   const { data: existing } = await supabase
@@ -285,17 +291,17 @@ export async function startQuizRun(quizId: string): Promise<StartResult> {
     .maybeSingle();
 
   let run = existing as any;
-  if (run?.finished_at) throw new Error("You've already played this quiz — one run each.");
+  if (run?.finished_at) throw new UserError("You've already played this quiz — one run each.");
   if (run && run.current_idx >= quiz.question_count) {
     // Crashed mid-finish once — close it out rather than strand it.
-    await supabase
+    await createServiceClient()
       .from("quiz_runs")
       .update({ finished_at: new Date().toISOString(), served_at: null })
       .eq("id", run.id);
-    throw new Error("You've already played this quiz — one run each.");
+    throw new UserError("You've already played this quiz — one run each.");
   }
   if (!run) {
-    const { data: created, error } = await supabase
+    const { data: created, error } = await createServiceClient()
       .from("quiz_runs")
       .insert({ quiz_id: quizId, user_id: user.id })
       .select("*")
@@ -311,7 +317,7 @@ export async function startQuizRun(quizId: string): Promise<StartResult> {
         .maybeSingle();
       if (!again) throw new Error(error?.message ?? "Couldn't start your run.");
       if ((again as any).finished_at) {
-        throw new Error("You've already played this quiz — one run each.");
+        throw new UserError("You've already played this quiz — one run each.");
       }
       run = again;
     } else {
@@ -347,11 +353,11 @@ export async function answerQuizQuestion(
     .select("*")
     .eq("id", runId)
     .single();
-  if (!runRow) throw new Error("Run not found.");
+  if (!runRow) throw new UserError("Run not found.");
   const run = runRow as any;
-  if (run.user_id !== user.id) throw new Error("That's not your run.");
-  if (run.finished_at) throw new Error("That run is already finished.");
-  if (!run.served_at) throw new Error("No question is on the clock — reload to keep playing.");
+  if (run.user_id !== user.id) throw new UserError("That's not your run.");
+  if (run.finished_at) throw new UserError("That run is already finished.");
+  if (!run.served_at) throw new UserError("No question is on the clock — reload to keep playing.");
 
   const quiz = await loadQuiz(supabase, run.quiz_id);
   const row = await loadQuestion(run.quiz_id, run.current_idx);
@@ -379,14 +385,14 @@ export async function answerQuizQuestion(
       chosen,
       correctAnswer: row.correct_answer,
     });
-    const { error: aErr } = await supabase.from("quiz_answers").insert({
+    const { error: aErr } = await createServiceClient().from("quiz_answers").insert({
       run_id: run.id,
       question_id: row.id,
       chosen,
       correct: verdict.correct,
       ms_used: verdict.msUsed,
     });
-    if (aErr) throw new Error(aErr.message);
+    if (aErr) throw dbError(aErr);
   }
 
   // Counters are recomputed from the answer rows, never incremented —
@@ -404,7 +410,7 @@ export async function answerQuizQuestion(
 
   const nextIdx = (run.current_idx as number) + 1;
   const finished = nextIdx >= (quiz.question_count as number);
-  const { error: uErr } = await supabase
+  const { error: uErr } = await createServiceClient()
     .from("quiz_runs")
     .update({
       current_idx: nextIdx,
@@ -414,7 +420,7 @@ export async function answerQuizQuestion(
       finished_at: finished ? new Date().toISOString() : null,
     })
     .eq("id", run.id);
-  if (uErr) throw new Error(uErr.message);
+  if (uErr) throw dbError(uErr);
 
   revalidatePath(`/groups/${quiz.group_id}/quiz/${quiz.id}`);
 
@@ -458,28 +464,28 @@ export async function awardQuizWinner(quizId: string) {
   const quiz = await loadQuiz(supabase, quizId);
   const role = await memberRole(supabase, quiz.group_id, user.id);
   assertCanAdministerForGroup(user, role);
-  if (quiz.created_by !== user.id) throw new Error("Only the commish awards the winner.");
+  if (quiz.created_by !== user.id) throw new UserError("Only the commish awards the winner.");
   if (new Date(quiz.close_at).getTime() > Date.now()) {
-    throw new Error("The quiz hasn't closed yet.");
+    throw new UserError("The quiz hasn't closed yet.");
   }
 
   const { data: already } = await supabase
     .from("quiz_winners")
     .select("user_id")
     .eq("quiz_id", quizId);
-  if ((already ?? []).length > 0) throw new Error("This quiz already has a winner.");
+  if ((already ?? []).length > 0) throw new UserError("This quiz already has a winner.");
 
   const { data: runs } = await supabase
     .from("quiz_runs")
     .select("user_id, correct_count, total_ms, finished_at")
     .eq("quiz_id", quizId);
   const winners = pickQuizWinners((runs ?? []) as any[]);
-  if (winners.length === 0) throw new Error("Nobody finished a run — nothing to award.");
+  if (winners.length === 0) throw new UserError("Nobody finished a run — nothing to award.");
 
-  const { error } = await supabase
+  const { error } = await createServiceClient()
     .from("quiz_winners")
     .insert(winners.map((user_id) => ({ quiz_id: quizId, user_id, points: QUIZ_WINNER_POINTS })));
-  if (error) throw new Error(error.message);
+  if (error) throw dbError(error);
 
   revalidatePath(`/groups/${quiz.group_id}/quiz/${quizId}`);
   revalidatePath(`/groups/${quiz.group_id}`);

@@ -136,7 +136,7 @@ export default async function ScoringPage() {
         );
       })}
 
-      <p className="text-xs text-slate-400">
+      <p className="text-xs text-slate-500">
         Points = stats × each pool&rsquo;s scoring formula. Re-save to correct.
       </p>
     </div>

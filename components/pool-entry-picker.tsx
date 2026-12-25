@@ -157,7 +157,7 @@ export default function PoolEntryPicker({
                 <span className="min-w-0 flex-1 truncate text-xs font-semibold uppercase tracking-wider text-slate-500">
                   {group.title}
                 </span>
-                {group.sub && <span className="shrink-0 text-xs text-slate-400">{group.sub}</span>}
+                {group.sub && <span className="shrink-0 text-xs text-slate-500">{group.sub}</span>}
               </div>
               <div className="space-y-1">
                 {group.players.map((p) => {
@@ -174,12 +174,12 @@ export default function PoolEntryPicker({
                         checked
                           ? "border-slate-900 bg-slate-900 text-white"
                           : disabled
-                            ? "cursor-not-allowed border-slate-200 bg-white text-slate-400 opacity-50"
+                            ? "cursor-not-allowed border-slate-200 bg-white text-slate-500 opacity-50"
                             : "border-slate-200 bg-white hover:border-slate-400 hover:bg-slate-50"
                       }`}
                     >
                       <span className="min-w-0 flex-1 truncate font-medium">{p.name}</span>
-                      <span className={`shrink-0 text-xs ${checked ? "text-slate-300" : "text-slate-400"}`}>
+                      <span className={`shrink-0 text-xs ${checked ? "text-slate-300" : "text-slate-500"}`}>
                         {p.team}
                       </span>
                       <span
@@ -229,7 +229,7 @@ export default function PoolEntryPicker({
                 <div key={p.id} className="flex items-center gap-2 text-sm">
                   <span className="min-w-0 flex-1 truncate font-medium">
                     {p.name}
-                    {p.game_number != null && <span className="ml-1 text-xs text-slate-400">G{p.game_number}</span>}
+                    {p.game_number != null && <span className="ml-1 text-xs text-slate-500">G{p.game_number}</span>}
                   </span>
                   <select
                     name={`mod_${p.id}`}

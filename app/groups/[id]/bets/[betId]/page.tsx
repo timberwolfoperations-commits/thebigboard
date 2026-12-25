@@ -14,7 +14,8 @@ import {
   type BetDetail,
 } from "@/lib/actions";
 import { Card, SectionTitle, Field, inputClass, SubmitButton, DangerButton, StatusBadge } from "@/components/ui";
-import CopyButton from "@/components/copy-button";
+import ShareButton from "@/components/share-button";
+import ConfirmButton from "@/components/confirm-button";
 
 export default async function BetPage({
   params,
@@ -119,9 +120,12 @@ export default async function BetPage({
         </p>
         {detail.status === "pending" && (
           <div className="mt-4">
-            <CopyButton text={betInviteUrl} label="Copy bet invite link" />
+            <ShareButton
+              text={`${detail.title}: ${detail.points} pts on the line. Who's in?`}
+              url={betInviteUrl}
+            />
             <p className="mt-2 text-xs text-slate-500">
-              Text it to someone — they&rsquo;ll see the bet first and join in one tap.
+              They&rsquo;ll see the bet first and join in one tap.
             </p>
           </div>
         )}
@@ -133,15 +137,15 @@ export default async function BetPage({
               <div key={p.user_id} className="flex items-center justify-between text-sm">
                 <span className={p.user_id === user.id ? "font-semibold" : ""}>
                   {p.display_name}
-                  {p.user_id === user.id && <span className="text-xs text-slate-400"> (you)</span>}
+                  {p.user_id === user.id && <span className="text-xs text-slate-500"> (you)</span>}
                 </span>
                 {detail.status === "pending" && (
-                  <span className={p.accepted ? "text-green-700" : "text-slate-400"}>
+                  <span className={p.accepted ? "text-green-700" : "text-slate-500"}>
                     {p.accepted ? "✓ in" : "… hasn't accepted"}
                   </span>
                 )}
                 {detail.status === "awaiting" && (
-                  <span className={p.approved ? "text-green-700" : "text-slate-400"}>
+                  <span className={p.approved ? "text-green-700" : "text-slate-500"}>
                     {p.approved ? "✓ approved" : "… waiting"}
                   </span>
                 )}
@@ -181,8 +185,9 @@ export default async function BetPage({
               <Card key={u.id}>
                 <p className="text-sm">
                   <span className="font-semibold">{u.profiles?.display_name ?? "Player"}</span>{" "}
-                  <span className="text-xs text-slate-400">
+                  <span className="text-xs text-slate-500">
                     {new Date(u.created_at).toLocaleString("en-US", {
+                      timeZone: "America/New_York",
                       month: "short",
                       day: "numeric",
                       hour: "numeric",
@@ -215,9 +220,7 @@ export default async function BetPage({
               </p>
               <div className="mt-3 flex gap-2">
                 <form action={accept}>
-                  <button className="rounded-full bg-slate-900 px-5 py-2.5 text-sm font-semibold text-white hover:bg-slate-700">
-                    Accept the bet
-                  </button>
+                  <SubmitButton>Accept the bet</SubmitButton>
                 </form>
                 <form action={decline}>
                   <button className="rounded-full border border-slate-300 bg-white px-5 py-2.5 text-sm font-semibold text-slate-600 hover:border-slate-400">
@@ -304,6 +307,13 @@ export default async function BetPage({
           <p className="font-display text-2xl font-bold uppercase leading-none tracking-wide">
             {winnerName} <span className="text-accent">takes {detail.points} pts</span>
           </p>
+          <div className="mt-3">
+            <ShareButton
+              label="Rub it in"
+              text={`It's official: ${winnerName} won "${detail.title}" and takes ${detail.points} pts.`}
+              url={`${proto}://${host}/groups/${id}/bets/${betId}`}
+            />
+          </div>
         </Card>
       )}
 
@@ -322,11 +332,16 @@ export default async function BetPage({
                     ))}
                   </select>
                 </Field>
-                <SubmitButton>Force settle</SubmitButton>
+                <ConfirmButton message="Settle this bet now, without everyone's sign-off?">Force settle</ConfirmButton>
               </form>
             )}
             <form action={voidBet}>
-              <DangerButton>Void bet</DangerButton>
+              <ConfirmButton
+                message="Void this bet? Nobody gets the points, and it can't be undone."
+                className="rounded-full border border-red-300 px-4 py-2 text-sm font-semibold text-red-700 transition hover:bg-red-50 disabled:opacity-60"
+              >
+                Void bet
+              </ConfirmButton>
             </form>
           </div>
         </Card>

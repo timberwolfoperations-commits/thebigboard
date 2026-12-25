@@ -12,6 +12,10 @@ import { PROP_STAT_LABELS } from "@/lib/prop-stats";
 import { STANDARD_HOW_IT_WORKS, OVER_UNDER_HOW_IT_WORKS, ATS_HOW_IT_WORKS, CONFIDENCE_HOW_IT_WORKS, CONFIDENCE_ATS_HOW_IT_WORKS, CONFIDENCE_ATS_CBB_HOW_IT_WORKS, LEGACY_CONFIDENCE_ATS_CBB_HOW_IT_WORKS } from "@/lib/pickem-copy";
 import { Card, SectionTitle, SubmitButton } from "@/components/ui";
 import PickemGameCard from "@/components/pickem-game-card";
+import ShareButton from "@/components/share-button";
+import { poolOpenText, poolRaceText } from "@/lib/chat-copy";
+import { poolShareUrl } from "@/lib/share-url";
+import ConfirmButton from "@/components/confirm-button";
 import PropCard from "@/components/prop-card";
 import PropLinesEditor, { type PropLineDraft } from "@/components/prop-lines-editor";
 import PoolSwitcher from "@/components/pool-switcher";
@@ -387,13 +391,36 @@ export default async function PickemPoolPage({
   // If this pool is a round of a season, the switcher gets a row up to
   // the season home. Null (and silent) until migration 029 lands.
   const seasonLink = await loadSeasonForPool(supabase, poolId);
+  let share: { text: string; url: string } | null = null;
   let allTime: { rank: number; total: number; points: number; groupName: string } | null = null;
   if (isMember) {
     const lifetime = await getGroupLifetime(supabase, id);
-    const { data: memberRows } = await supabase
-      .from("group_members")
-      .select("user_id")
-      .eq("group_id", id);
+    const [{ data: memberRows }, { data: groupRow }] = await Promise.all([
+      supabase
+        .from("group_members")
+        .select("user_id, profiles(display_name)")
+        .eq("group_id", id),
+      supabase.from("groups").select("invite_token").eq("id", id).maybeSingle(),
+    ]);
+    const inIds = new Set(board.map((r) => r.user_id));
+    share = {
+      url: await poolShareUrl(groupRow?.invite_token, `/groups/${id}/pickem/${poolId}`),
+      text: locked
+        ? poolRaceText({
+            pool: pool.name,
+            leaders: board.length > 0 && board[0].points > 0 ? leaderNames : [],
+            points: board[0]?.points ?? 0,
+            over: allFinal,
+          })
+        : poolOpenText({
+            pool: pool.name,
+            lock: fmtLock(pool.lock_at),
+            inCount: board.length,
+            missing: ((memberRows ?? []) as any[])
+              .filter((m) => !inIds.has(m.user_id))
+              .map((m) => m.profiles?.display_name ?? "Player"),
+          }),
+    };
     const standings = ((memberRows ?? []) as any[])
       .map((m) => ({ user_id: m.user_id as string, points: lifetime.get(m.user_id)?.points ?? 0 }))
       .sort((a, b) => b.points - a.points);
@@ -407,6 +434,129 @@ export default async function PickemPoolPage({
       };
     }
   }
+
+  const leaderboardSection = (
+    <div>
+      <SectionTitle>Leaderboard</SectionTitle>
+      {board.length === 0 ? (
+        <Card>
+          <p className="text-sm text-slate-500">{locked ? "Nobody made a pick." : "No picks yet. Be the first."}</p>
+        </Card>
+      ) : (
+        <div className="space-y-2">
+          {board.map((r, i) => (
+            <Card key={r.user_id} className={r.user_id === user.id ? "border-slate-400" : ""}>
+              <div className="flex items-center justify-between gap-2">
+                <p className="flex items-center gap-2.5 font-semibold">
+                  <span className="font-display text-lg tabular-nums text-slate-500">{i + 1}</span>
+                  <Avatar name={r.display_name} animal={avatars.get(r.user_id)} size={30} />
+                  <span>
+                    {r.display_name}
+                    {r.user_id === user.id && <span className="ml-1 text-xs font-normal text-slate-500">(you)</span>}
+                  </span>
+                </p>
+                <p className="font-display text-3xl font-bold tabular-nums leading-none">
+                  {r.points}
+                  <span className="ml-1 align-middle text-xs font-normal text-slate-500">
+                    {r.correct}/{r.total_decided}
+                  </span>
+                </p>
+              </div>
+            </Card>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+
+  const picksSection = isOverUnder ? (
+      <div>
+        <SectionTitle>{locked ? "The games" : "Make your picks"}</SectionTitle>
+        {isCommish && !locked && (
+          <div className="mb-4">
+            <PropLinesEditor action={setLines} existing={existingDrafts} recentPlayers={recentPlayers} copySources={copySources} />
+          </div>
+        )}
+        {propLineList.length > 0 ? (
+          <div className="space-y-3">
+            {propLineList.map((l: any) => (
+              <PropCard
+                key={l.id}
+                line={{
+                  id: l.id,
+                  player_name: l.player_name,
+                  team: l.team,
+                  stat_label: PROP_STAT_LABELS[l.stat_key] ?? l.stat_key,
+                  stat_key: l.stat_key,
+                  line: l.line,
+                }}
+                mySide={mySideByLine.get(l.id) ?? null}
+                canPick={!locked}
+                current={liveActualByLine.get(l.id) ?? null}
+                live={anyLive}
+                action={saveProp}
+              />
+            ))}
+          </div>
+        ) : (
+          <Card>
+            <p className="text-sm text-slate-500">
+              {isCommish
+                ? "Set the lines above to open the board."
+                : "The commish hasn't set the lines yet — check back soon."}
+            </p>
+          </Card>
+        )}
+        {!locked && propLineList.length > 0 && (
+          <p className="mt-2 text-xs text-slate-500">
+            Tap over or under on each prop — tap the other side to change your
+            mind. Everything locks at {fmtLock(pool.lock_at)} ET.
+          </p>
+        )}
+      </div>
+    ) : (
+      <div>
+        <SectionTitle>{locked ? "The games" : "Make your picks"}</SectionTitle>
+        {isConfidence && !locked && (
+          <p className="mb-3 text-sm text-slate-600">
+            Your Top 5:{" "}
+            <span className="font-semibold text-slate-900">
+              {myPicks?.length ?? 0} of {CONFIDENCE_PICK_COUNT}
+            </span>{" "}
+            ranked
+            {(myPicks?.length ?? 0) < CONFIDENCE_PICK_COUNT &&
+              " — tap a team to pick it, then set its rank"}
+          </p>
+        )}
+        <div className="space-y-3">
+          {gameList.map((g: any) => (
+            <PickemGameCard
+              key={g.id}
+              game={g}
+              myPick={myPickByGame.get(g.id) ?? null}
+              canPick={!locked && new Date(g.starts_at).getTime() > Date.now()}
+              reveal={locked || gameStarted(g) ? revealByGame.get(g.id) ?? [] : null}
+              spread={useSpread ? (spreadByGame.get(g.id) ?? null) : null}
+              action={savePick}
+              confidenceMode={isConfidence}
+              myRank={myRankByGame.get(g.id) ?? null}
+              usedRanks={[...myRankByGame.entries()]
+                .filter(([gid]) => gid !== g.id)
+                .map(([, r]) => r)}
+              onRank={saveConfidence}
+              onClear={clearPick}
+            />
+          ))}
+        </div>
+        {!locked && (
+          <p className="mt-2 text-xs text-slate-500">
+            {isConfidence
+              ? "Tap a team to pick it — your highest free rank is assigned, then tap a rank to move it. Remove frees the rank. Each game locks at its own kickoff."
+              : "Tap a team to pick — tap the other to change your mind. Each game locks at its own kickoff."}
+          </p>
+        )}
+      </div>
+    );
 
   return (
     <div className="space-y-6">
@@ -456,133 +606,25 @@ export default async function PickemPoolPage({
             </Link>
           </p>
         )}
-      </div>
-
-      <div>
-        <SectionTitle>Leaderboard</SectionTitle>
-        {board.length === 0 ? (
-          <Card>
-            <p className="text-sm text-slate-500">No picks yet. Be the first.</p>
-          </Card>
-        ) : (
-          <div className="space-y-2">
-            {board.map((r, i) => (
-              <Card key={r.user_id} className={r.user_id === user.id ? "border-slate-400" : ""}>
-                <div className="flex items-center justify-between gap-2">
-                  <p className="flex items-center gap-2.5 font-semibold">
-                    <span className="font-display text-lg tabular-nums text-slate-400">{i + 1}</span>
-                    <Avatar name={r.display_name} animal={avatars.get(r.user_id)} size={30} />
-                    <span>
-                      {r.display_name}
-                      {r.user_id === user.id && <span className="ml-1 text-xs font-normal text-slate-400">(you)</span>}
-                    </span>
-                  </p>
-                  <p className="font-display text-3xl font-bold tabular-nums leading-none">
-                    {r.points}
-                    <span className="ml-1 align-middle text-xs font-normal text-slate-400">
-                      {r.correct}/{r.total_decided}
-                    </span>
-                  </p>
-                </div>
-              </Card>
-            ))}
+        {share && (
+          <div className="mt-3">
+            <ShareButton
+              text={share.text}
+              url={share.url}
+              label={locked ? "Send the board to the chat" : "Rally the chat"}
+            />
           </div>
         )}
       </div>
 
+      {/* While picks are open the picks come first: that's what people
+          tapped the link in the chat to do. Once it locks, the race does. */}
+      {locked ? leaderboardSection : picksSection}
+      {locked ? picksSection : leaderboardSection}
       <Card>
         <SectionTitle>How it works</SectionTitle>
         <p className="whitespace-pre-wrap text-sm text-slate-700">{howItWorks}</p>
       </Card>
-
-      {isOverUnder ? (
-        <div>
-          <SectionTitle>Make your picks</SectionTitle>
-          {isCommish && !locked && (
-            <div className="mb-4">
-              <PropLinesEditor action={setLines} existing={existingDrafts} recentPlayers={recentPlayers} copySources={copySources} />
-            </div>
-          )}
-          {propLineList.length > 0 ? (
-            <div className="space-y-3">
-              {propLineList.map((l: any) => (
-                <PropCard
-                  key={l.id}
-                  line={{
-                    id: l.id,
-                    player_name: l.player_name,
-                    team: l.team,
-                    stat_label: PROP_STAT_LABELS[l.stat_key] ?? l.stat_key,
-                    stat_key: l.stat_key,
-                    line: l.line,
-                  }}
-                  mySide={mySideByLine.get(l.id) ?? null}
-                  canPick={!locked}
-                  current={liveActualByLine.get(l.id) ?? null}
-                  live={anyLive}
-                  action={saveProp}
-                />
-              ))}
-            </div>
-          ) : (
-            <Card>
-              <p className="text-sm text-slate-500">
-                {isCommish
-                  ? "Set the lines above to open the board."
-                  : "The commish hasn't set the lines yet — check back soon."}
-              </p>
-            </Card>
-          )}
-          {!locked && propLineList.length > 0 && (
-            <p className="mt-2 text-xs text-slate-400">
-              Tap over or under on each prop — tap the other side to change your
-              mind. Everything locks at {fmtLock(pool.lock_at)} ET.
-            </p>
-          )}
-        </div>
-      ) : (
-        <div>
-          <SectionTitle>Make your picks</SectionTitle>
-          {isConfidence && !locked && (
-            <p className="mb-3 text-sm text-slate-600">
-              Your Top 5:{" "}
-              <span className="font-semibold text-slate-900">
-                {myPicks?.length ?? 0} of {CONFIDENCE_PICK_COUNT}
-              </span>{" "}
-              ranked
-              {(myPicks?.length ?? 0) < CONFIDENCE_PICK_COUNT &&
-                " — tap a team to pick it, then set its rank"}
-            </p>
-          )}
-          <div className="space-y-3">
-            {gameList.map((g: any) => (
-              <PickemGameCard
-                key={g.id}
-                game={g}
-                myPick={myPickByGame.get(g.id) ?? null}
-                canPick={!locked && new Date(g.starts_at).getTime() > Date.now()}
-                reveal={locked || gameStarted(g) ? revealByGame.get(g.id) ?? [] : null}
-                spread={useSpread ? (spreadByGame.get(g.id) ?? null) : null}
-                action={savePick}
-                confidenceMode={isConfidence}
-                myRank={myRankByGame.get(g.id) ?? null}
-                usedRanks={[...myRankByGame.entries()]
-                  .filter(([gid]) => gid !== g.id)
-                  .map(([, r]) => r)}
-                onRank={saveConfidence}
-                onClear={clearPick}
-              />
-            ))}
-          </div>
-          {!locked && (
-            <p className="mt-2 text-xs text-slate-400">
-              {isConfidence
-                ? "Tap a team to pick it — your highest free rank is assigned, then tap a rank to move it. Remove frees the rank. Each game locks at its own kickoff."
-                : "Tap a team to pick — tap the other to change your mind. Each game locks at its own kickoff."}
-            </p>
-          )}
-        </div>
-      )}
 
       {isCommish && locked && gameList.length > 0 && (
         <div>
@@ -607,25 +649,28 @@ export default async function PickemPoolPage({
               </p>
             </Card>
           ) : (
-            allFinal &&
-            board.length > 0 && (
+            allFinal && (
               <Card>
-                <form action={awardWinner} className="flex items-center justify-between gap-3">
+                {board.length > 0 && <form action={awardWinner} className="flex items-center justify-between gap-3">
                   <p className="text-sm text-slate-600">
                     Every game&rsquo;s final. Award{" "}
                     <span className="font-semibold text-slate-900">{leaderNames.join(", ")}</span>{" "}
                     +10 pts{leaderNames.length > 1 ? " each" : ""}?
                   </p>
                   <SubmitButton>Award {leaderNames.length > 1 ? "winners" : "winner"}</SubmitButton>
-                </form>
+                </form>}
                 <form action={scratchPool} className="mt-2 flex items-center justify-between gap-3">
-                  <p className="text-sm text-slate-500">Or scratch it — nobody wins, no points.</p>
-                  <button
-                    type="submit"
-                    className="shrink-0 rounded-full border border-slate-300 px-5 py-2.5 text-sm font-semibold text-slate-600 hover:bg-slate-100"
+                  <p className="text-sm text-slate-500">
+                    {board.length > 0
+                      ? "Or scratch it — nobody wins, no points."
+                      : "Nobody made a pick. Scratch it to clear it off the board."}
+                  </p>
+                  <ConfirmButton
+                    message="Scratch this pool? Nobody wins, and it can't be undone."
+                    className="shrink-0 rounded-full border border-slate-300 px-5 py-2.5 text-sm font-semibold text-slate-600 hover:bg-slate-100 disabled:opacity-60"
                   >
                     Scratch pool
-                  </button>
+                  </ConfirmButton>
                 </form>
               </Card>
             )

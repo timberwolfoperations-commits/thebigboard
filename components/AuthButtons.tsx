@@ -11,13 +11,18 @@ export function SignInButton({ next = "/dashboard" }: { next?: string }) {
 
   async function signIn() {
     setBusy(true);
+    setError(null);
     const supabase = createClient();
-    await supabase.auth.signInWithOAuth({
+    const { error } = await supabase.auth.signInWithOAuth({
       provider: "google",
       options: {
         redirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(next)}`,
       },
     });
+    if (error) {
+      setError("Google sign-in didn't start. Try again, or use the email link.");
+      setBusy(false);
+    }
   }
 
   async function sendLink(e: React.FormEvent) {
@@ -69,7 +74,7 @@ export function SignInButton({ next = "/dashboard" }: { next?: string }) {
         {busy ? "Connecting…" : "Sign in with Google"}
       </button>
 
-      <div className="my-4 flex items-center gap-3 text-xs text-slate-400">
+      <div className="my-4 flex items-center gap-3 text-xs text-slate-500">
         <span className="h-px flex-1 bg-slate-200" />
         or
         <span className="h-px flex-1 bg-slate-200" />
@@ -78,12 +83,14 @@ export function SignInButton({ next = "/dashboard" }: { next?: string }) {
       <form onSubmit={sendLink} className="flex gap-2">
         <input
           type="email"
+          aria-label="Email address"
+          autoComplete="email"
           required
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           placeholder="you@email.com"
           disabled={busy}
-          className="min-w-0 flex-1 rounded-full border border-slate-300 bg-white px-4 py-3 text-sm outline-none placeholder:text-slate-400 focus:border-slate-500 disabled:opacity-60"
+          className="min-w-0 flex-1 rounded-full border border-slate-300 bg-white px-4 py-3 text-base outline-none placeholder:text-slate-500 focus:border-slate-500 focus:ring-2 focus:ring-slate-200 sm:text-sm disabled:opacity-60"
         />
         <button
           type="submit"
@@ -93,8 +100,8 @@ export function SignInButton({ next = "/dashboard" }: { next?: string }) {
           {busy ? "Sending…" : "Email me a link"}
         </button>
       </form>
-      {error && <p className="mt-2 text-sm text-red-600">{error}</p>}
-      <p className="mt-2 text-xs text-slate-400">No password — the link signs you straight in.</p>
+      {error && <p role="alert" className="mt-2 text-sm text-red-600">{error}</p>}
+      <p className="mt-2 text-xs text-slate-500">No password — the link signs you straight in.</p>
     </div>
   );
 }

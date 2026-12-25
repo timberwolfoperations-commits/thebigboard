@@ -323,7 +323,7 @@ export default async function SeasonPage({
           <table className="w-full border-collapse text-center">
             <thead>
               <tr className="border-b border-slate-100">
-                <th className="px-3 py-1.5 text-left text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                <th className="px-3 py-1.5 text-left text-[11px] font-semibold uppercase tracking-wider text-slate-500">
                   Player
                 </th>
                 {Array.from({ length: season.rounds_total }, (_, i) => i + 1).map((n) => (
@@ -336,7 +336,7 @@ export default async function SeasonPage({
                     R{n}
                   </th>
                 ))}
-                <th className="px-3 py-1.5 text-right text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                <th className="px-3 py-1.5 text-right text-[11px] font-semibold uppercase tracking-wider text-slate-500">
                   Tot
                 </th>
               </tr>
@@ -385,7 +385,7 @@ export default async function SeasonPage({
             </tbody>
           </table>
         </div>
-        <p className="mt-1 text-[11px] text-slate-400">
+        <p className="mt-1 text-[11px] text-slate-500">
           Highlighted = won the round (10 pts on the group board). – = didn&rsquo;t pick
           that round.
         </p>
@@ -395,7 +395,7 @@ export default async function SeasonPage({
       <div>
         <SeasonSectionTitle>Season leaderboard</SeasonSectionTitle>
         <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-          <div className="flex items-center gap-1.5 border-b border-slate-100 px-3 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+          <div className="flex items-center gap-1.5 border-b border-slate-100 px-3 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-500">
             <span className="min-w-0 flex-1">Plr</span>
             <span className="w-5 text-right">W</span>
             <span className="w-5 text-right">L</span>
@@ -439,7 +439,7 @@ export default async function SeasonPage({
             ))}
           </div>
         </div>
-        <p className="mt-1 text-[11px] text-slate-400">
+        <p className="mt-1 text-[11px] text-slate-500">
           {isConfidence
             ? "Pts = cumulative confidence points (a win pays its rank, 5 down to 1). W / L are still correct / missed picks. GB = points behind the leader. Strk and L5 run off your decided picks."
             : "Pts = banked points (10 per round won). GB = correct picks behind the leader. Strk and L5 run off your decided picks."}
@@ -459,10 +459,10 @@ export default async function SeasonPage({
                   className="rounded-2xl border border-dashed border-slate-200 bg-white px-4 py-2.5"
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <p className="font-display text-[15px] font-semibold uppercase tracking-wide text-slate-400">
+                    <p className="font-display text-[15px] font-semibold uppercase tracking-wide text-slate-500">
                       Round {n}
                     </p>
-                    <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                    <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
                       Not set up yet
                     </span>
                   </div>
@@ -472,7 +472,7 @@ export default async function SeasonPage({
             const st = roundStatus(round.pool_id);
             const cell = myStanding?.perRound.get(n) ?? null;
             return (
-              <Link key={n} href={`/groups/${id}/pickem/${round.pool_id}`}>
+              <Link key={n} href={`/groups/${id}/pickem/${round.pool_id}`} className="block">
                 <div className="rounded-2xl border border-slate-200 bg-white px-4 py-2.5 shadow-sm transition hover:border-slate-400">
                   <div className="flex items-center justify-between gap-2">
                     <p className="font-display text-[15px] font-semibold uppercase tracking-wide">
@@ -561,7 +561,7 @@ export default async function SeasonPage({
             <form action={attachPoolToSeason} className="mt-2.5 flex flex-wrap items-end gap-2">
               <input type="hidden" name="seasonId" value={season.id} />
               <label className="min-w-44 flex-1">
-                <span className="mb-1 block text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                <span className="mb-1 block text-[11px] font-semibold uppercase tracking-wider text-slate-500">
                   Pool
                 </span>
                 <select name="poolId" className={fieldClass} defaultValue={unattachedPools[0].id}>
@@ -574,7 +574,7 @@ export default async function SeasonPage({
                 </select>
               </label>
               <label>
-                <span className="mb-1 block text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                <span className="mb-1 block text-[11px] font-semibold uppercase tracking-wider text-slate-500">
                   Round
                 </span>
                 <select name="roundNo" className={fieldClass} defaultValue={freeRoundNos[0]}>

@@ -1,6 +1,9 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { redirect } from "next/navigation";
+import ShareButton from "@/components/share-button";
+import { poolOpenText, poolRaceText } from "@/lib/chat-copy";
+import { poolShareUrl } from "@/lib/share-url";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { createServiceClient } from "@/lib/supabase/service";
@@ -188,7 +191,7 @@ export default async function PoolPage({
 
   const { data: group } = await supabase
     .from("groups")
-    .select("name")
+    .select("name, invite_token")
     .eq("id", id)
     .maybeSingle();
 
@@ -326,6 +329,33 @@ export default async function PoolPage({
         .filter(Boolean)
     : [];
 
+  const { data: memberRows } = await supabase
+    .from("group_members")
+    .select("user_id, profiles(display_name)")
+    .eq("group_id", id);
+  const inIds = new Set(entryList.map((e) => e.user_id));
+  const allFinal = linkedGames.length > 0 && linkedGames.every((g) => g.status === "final");
+  const shareText = locked
+    ? poolRaceText({
+        pool: pool.name,
+        leaders: anyScored
+          ? board
+              .filter((e: any) => e.total === leaderTotal)
+              .map((e: any) => e.profiles?.display_name ?? "Player")
+          : [],
+        points: leaderTotal,
+        over: allFinal,
+      })
+    : poolOpenText({
+        pool: pool.name,
+        lock: fmtLock(pool.lock_at),
+        inCount: entryList.length,
+        missing: ((memberRows ?? []) as any[])
+          .filter((m) => !inIds.has(m.user_id))
+          .map((m) => m.profiles?.display_name ?? "Player"),
+      });
+  const shareUrl = await poolShareUrl(group?.invite_token, `/groups/${id}/pools/${poolId}`);
+
   const addPlayers = addPoolPlayers.bind(null, poolId);
   const addPlayer = addOnePoolPlayer.bind(null, poolId);
   const removePlayer = removePoolPlayer.bind(null, poolId);
@@ -356,6 +386,15 @@ export default async function PoolPage({
             </span>
           )}
         </p>
+        {playerList.length > 0 && (
+          <div className="mt-3">
+            <ShareButton
+              text={shareText}
+              url={shareUrl}
+              label={locked ? "Send the board to the chat" : "Rally the chat"}
+            />
+          </div>
+        )}
       </div>
 
       {/* ---- your points hero --------------------------------------- */}
@@ -422,7 +461,7 @@ export default async function PoolPage({
                     .join(" · ")}
                 </p>
                 {hasModifiers && myBoardEntry && myBoardEntry.bonusTotal > 0 && (
-                  <p className="mt-0.5 text-xs text-slate-400">
+                  <p className="mt-0.5 text-xs text-slate-500">
                     Base {myBoardEntry.baseTotal} · bonuses +{myBoardEntry.bonusTotal}
                   </p>
                 )}
@@ -465,7 +504,7 @@ export default async function PoolPage({
             </Card>
           ) : (
             <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-              <div className="flex items-center gap-1.5 border-b border-slate-100 px-3 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+              <div className="flex items-center gap-1.5 border-b border-slate-100 px-3 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-500">
                 <span className="min-w-0 flex-1">Plr</span>
                 <span className="w-12 text-right">Pts</span>
                 <span className="w-8 text-right">GB</span>
@@ -502,7 +541,7 @@ export default async function PoolPage({
                         </span>
                       </div>
                       {e.picksHidden ? (
-                        <p className="mt-0.5 pl-8 text-xs text-slate-400">
+                        <p className="mt-0.5 pl-8 text-xs text-slate-500">
                           Picks hidden until lock.
                         </p>
                       ) : (
@@ -516,7 +555,7 @@ export default async function PoolPage({
                         </p>
                       )}
                       {hasModifiers && !e.picksHidden && e.bonusTotal > 0 && (
-                        <p className="mt-0.5 pl-8 text-[11px] text-slate-400">
+                        <p className="mt-0.5 pl-8 text-[11px] text-slate-500">
                           Base {e.baseTotal} · bonuses +{e.bonusTotal}
                         </p>
                       )}
@@ -550,7 +589,7 @@ export default async function PoolPage({
               ))}
             </div>
           </div>
-          <p className="mt-1 text-[11px] text-slate-400">
+          <p className="mt-1 text-[11px] text-slate-500">
             Most points from that game&rsquo;s slot. Co-winners tie — crowns are
             board-only, no lifetime points.
           </p>
@@ -565,11 +604,11 @@ export default async function PoolPage({
           a lineup before lock. Hidden until there is a scoring source
           (linked games or hand-entered lines); before that it would
           just be a column of zeroes. */}
-      {playerList.length > 0 && (linkedGames.length > 0 || lineList.length > 0) && (
+      {locked && playerList.length > 0 && (linkedGames.length > 0 || lineList.length > 0) && (
         <div>
           <PoolSectionTitle>Player scoring</PoolSectionTitle>
           <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-            <div className="flex items-center gap-1.5 border-b border-slate-100 px-3 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+            <div className="flex items-center gap-1.5 border-b border-slate-100 px-3 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-500">
               <span className="min-w-0 flex-1">Player</span>
               <span className="w-8 text-right">Gm</span>
               <span className="w-12 text-right">Pts</span>
@@ -582,7 +621,7 @@ export default async function PoolPage({
                     <div className="flex items-center gap-1.5">
                       <p className="min-w-0 flex-1 truncate text-[13px] font-medium">
                         {p.name}{" "}
-                        <span className="font-normal text-slate-400">
+                        <span className="font-normal text-slate-500">
                           {p.team} · ${p.salary}
                         </span>
                       </p>
@@ -593,7 +632,7 @@ export default async function PoolPage({
                         {p.points}
                       </span>
                     </div>
-                    <p className="mt-0.5 pl-0 text-xs text-slate-400">
+                    <p className="mt-0.5 pl-0 text-xs text-slate-500">
                       {line || "No stats yet"}
                     </p>
                   </div>
@@ -601,7 +640,7 @@ export default async function PoolPage({
               })}
             </div>
           </div>
-          <p className="mt-1 text-[11px] text-slate-400">
+          <p className="mt-1 text-[11px] text-slate-500">
             Base points from the pool&rsquo;s scoring formula. Modifier bonuses
             live on the leaderboard, not here.
           </p>
@@ -622,7 +661,7 @@ export default async function PoolPage({
             {linkedGames.map((g) => (
               <li key={g.id} className="flex items-baseline justify-between gap-2">
                 <span className="font-medium text-slate-700">{g.label}</span>
-                <span className="shrink-0 text-xs text-slate-400">
+                <span className="shrink-0 text-xs text-slate-500">
                   {g.status === "final"
                     ? `${g.away_score ?? 0}–${g.home_score ?? 0} · final`
                     : g.status === "in_progress"
@@ -632,7 +671,7 @@ export default async function PoolPage({
               </li>
             ))}
           </ul>
-          {unmatched.length > 0 && (
+          {locked && isCommish && unmatched.length > 0 && (
             <p className="mt-2 text-xs text-amber-600">
               No stats found yet for: {unmatched.join(", ")}
             </p>
@@ -701,7 +740,7 @@ export default async function PoolPage({
         </Card>
       ) : (
         <>
-          {isCommish && locked && board.length > 0 && (
+          {isCommish && locked && board.length > 0 && (linkedGames.length === 0 || allFinal) && (
             <div>
               {pool.winner_user_id ? (
                 <Card>
@@ -751,7 +790,7 @@ export default async function PoolPage({
                   />
                 ))}
               </div>
-              <p className="mt-2 text-xs text-slate-400">
+              <p className="mt-2 text-xs text-slate-500">
                 Points = stats × the pool&rsquo;s scoring formula. Re-save to correct.
               </p>
             </div>
@@ -786,7 +825,7 @@ export default async function PoolPage({
               <li key={p.id} className="flex items-center justify-between gap-2 py-1.5 text-sm">
                 <span>
                   <span className="font-medium">{p.name}</span>{" "}
-                  <span className="text-slate-400">
+                  <span className="text-slate-500">
                     {p.team} · ${p.salary}
                   </span>
                 </span>
@@ -797,7 +836,7 @@ export default async function PoolPage({
               </li>
             ))}
           </ul>
-          <p className="mt-2 text-xs text-slate-400">
+          <p className="mt-2 text-xs text-slate-500">
             A player someone already picked can&rsquo;t be removed.
           </p>
         </Card>

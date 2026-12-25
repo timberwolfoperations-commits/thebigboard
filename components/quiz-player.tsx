@@ -1,5 +1,6 @@
 "use client";
 
+import { errorText } from "@/lib/user-error";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { startQuizRun, answerQuizQuestion, type AnswerResult } from "@/lib/quiz-actions";
@@ -78,7 +79,7 @@ export default function QuizPlayer({
           }
         }, 900);
       } catch (e) {
-        setError(e instanceof Error ? e.message : "Something went wrong.");
+        setError(errorText(e, "Something went wrong."));
         setPhase("error");
       }
     },
@@ -118,7 +119,7 @@ export default function QuizPlayer({
       runIdRef.current = runId;
       beginQuestion(q);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Couldn't start your run.");
+      setError(errorText(e, "Couldn't start your run."));
       setPhase("error");
     }
   }
@@ -173,7 +174,7 @@ export default function QuizPlayer({
         </p>
         <p className="mt-2 font-display text-5xl font-bold tabular-nums leading-none">
           {summary.correctCount}
-          <span className="text-2xl text-slate-400"> / {summary.questionCount}</span>
+          <span className="text-2xl text-slate-500"> / {summary.questionCount}</span>
         </p>
         <p className="mt-2 text-sm text-slate-600">
           Total time {formatTotalTime(summary.totalMs)}
@@ -198,7 +199,7 @@ export default function QuizPlayer({
   return (
     <Card>
       <div className="flex items-baseline justify-between gap-2">
-        <p className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+        <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
           Question {question.idx + 1} of {question.total}
         </p>
         <p
@@ -243,7 +244,7 @@ export default function QuizPlayer({
             } else if (choice === feedback.chosen) {
               cls = "border-red-400 bg-red-50 text-red-900";
             } else {
-              cls = "border-slate-200 bg-white text-slate-400";
+              cls = "border-slate-200 bg-white text-slate-500";
             }
           }
           return (

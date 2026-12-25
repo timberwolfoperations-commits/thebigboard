@@ -1,5 +1,6 @@
 "use client";
 
+import { errorText } from "@/lib/user-error";
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { createPokerTable } from "@/lib/poker-actions";
@@ -23,7 +24,7 @@ export default function PokerCreateForm({ groupId }: { groupId: string }) {
       const res = await createPokerTable(groupId, name);
       router.push(`/groups/${groupId}/poker/${res.tableId}`);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Couldn't start the table — try again.");
+      setError(errorText(err, "Couldn't start the table — try again."));
       setPending(false);
     }
   }

@@ -1,5 +1,6 @@
 "use client";
 
+import { errorText } from "@/lib/user-error";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { act, type PokerActionInput } from "@/lib/poker-actions";
@@ -51,7 +52,7 @@ export default function PokerActions({ model }: { model: PokerActionModel }) {
       await act(model.handId, input);
       router.refresh();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "That didn't go through — try again.");
+      setError(errorText(e, "That didn't go through — try again."));
       setPending(false);
     }
   }

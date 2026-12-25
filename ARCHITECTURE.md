@@ -64,7 +64,8 @@ group page (no cron job to babysit):
   naming exactly who's holding it up (whoever hasn't approved — or everyone,
   if nobody even proposed).
 - **7 days past settle date** → an undisputed proposal auto-settles as
-  proposed. No proposal at all? Stays overdue; an admin can force-settle.
+  proposed, once it has been up for at least 3 days (so there's always time to
+  dispute it). No proposal at all? Stays overdue; an admin can force-settle.
 
 ## Login (why it's not scary)
 
@@ -90,9 +91,11 @@ This one has **one rule**:
 In practice:
 
 - You can only **see** groups you're a member of, and bets inside them.
-- You can only flip **your own approval** (well: any participant can flip
-  approval switches *within their own bet* — proposing a winner resets
-  everyone's switch, which is why).
+- You can only flip **your own approval**. Proposing a winner resets everyone
+  else's, and the database does that itself (migration 035).
+- Locks, sign-offs and winners are enforced by the database too, not only by
+  the app (migration 035). Points are written with the server key, never by a
+  player's own session.
 - Creating/joining a group goes through two special database functions
   (`create_group`, `join_group_by_token`) because at that moment you're *not
   yet a member*, so the normal rules can't authorize you.

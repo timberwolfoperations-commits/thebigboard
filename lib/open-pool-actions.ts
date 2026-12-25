@@ -1,5 +1,6 @@
 "use server";
 
+import { UserError, dbError } from "@/lib/user-error";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
@@ -21,7 +22,7 @@ export async function joinOpenPool(poolType: PoolType, poolId: string) {
     .select("id, group_id, is_public")
     .eq("id", poolId)
     .maybeSingle();
-  if (!pool || !(pool as any).is_public) throw new Error("That pool isn't open.");
+  if (!pool || !(pool as any).is_public) throw new UserError("That pool isn't open.");
   const groupId = (pool as any).group_id as string;
 
   const { data: membership } = await supabase
@@ -36,7 +37,7 @@ export async function joinOpenPool(poolType: PoolType, poolId: string) {
       { pool_type: poolType, pool_id: poolId, user_id: user.id },
       { onConflict: "pool_type,pool_id,user_id", ignoreDuplicates: true }
     );
-    if (error) throw new Error(error.message);
+    if (error) throw dbError(error);
   }
 
   revalidatePath("/dashboard");

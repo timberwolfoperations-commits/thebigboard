@@ -62,7 +62,7 @@ function GameRow({ g, myPick }: { g: LiveCardGame; myPick?: string }) {
           : null
         : "upcoming";
   const teamCls = (t: string) =>
-    t !== myPick ? "" : pickState === "missed" ? "font-semibold text-slate-400" : "font-bold text-[#c2410c]";
+    t !== myPick ? "" : pickState === "missed" ? "font-semibold text-slate-500" : "font-bold text-[#c2410c]";
   // Finals get a whisper of green/red so won/lost reads at a glance.
   // Live and upcoming rows stay neutral — no color noise while in doubt.
   const rowTint =
@@ -90,9 +90,9 @@ function GameRow({ g, myPick }: { g: LiveCardGame; myPick?: string }) {
               {g.clock ? ` ${g.clock}` : ""}
             </span>
           ) : g.status === "final" ? (
-            <span className="text-[11px] font-bold tracking-wide text-slate-400">FINAL</span>
+            <span className="text-[11px] font-bold tracking-wide text-slate-500">FINAL</span>
           ) : (
-            <span className="text-[11px] font-bold tracking-wide text-slate-400">
+            <span className="text-[11px] font-bold tracking-wide text-slate-500">
               {kickoffLabel(g.starts_at)}
             </span>
           )}
@@ -122,7 +122,7 @@ function GameRow({ g, myPick }: { g: LiveCardGame; myPick?: string }) {
           Your pick:{" "}
           <span
             className={
-              pickState === "missed" ? "font-semibold text-slate-400" : "font-bold text-[#c2410c]"
+              pickState === "missed" ? "font-semibold text-slate-500" : "font-bold text-[#c2410c]"
             }
           >
             {myPick}
@@ -130,7 +130,7 @@ function GameRow({ g, myPick }: { g: LiveCardGame; myPick?: string }) {
           {pickState === "hitting" && " · hitting"}
           {pickState === "hit" && " · hit"}
           {pickState === "missed" && " · missed"}
-          {g.swing && g.splitLine && <span className="text-slate-400"> · {g.splitLine}</span>}
+          {g.swing && g.splitLine && <span className="text-slate-500"> · {g.splitLine}</span>}
         </p>
       )}
     </div>
@@ -197,7 +197,7 @@ export default function HappeningPoolCard({
             className="mt-2 flex w-full items-center justify-between border-t border-slate-100 pt-2 text-left"
           >
             <span className="text-sm text-slate-500">{summary}</span>
-            <span className="text-sm text-slate-400">{open ? "▴" : "▾"}</span>
+            <span className="text-sm text-slate-500">{open ? "▴" : "▾"}</span>
           </button>
           {open && (
             <div className="pt-1">
@@ -213,12 +213,12 @@ export default function HappeningPoolCard({
                   <span className="text-sm text-slate-500">
                     {showAll ? "Show fewer games" : `Show ${otherGames.length} more games`}
                   </span>
-                  <span className="text-sm text-slate-400">{showAll ? "▴" : "▾"}</span>
+                  <span className="text-sm text-slate-500">{showAll ? "▴" : "▾"}</span>
                 </button>
               )}
               {showAll &&
                 otherGames.map((g) => <GameRow key={g.id} g={g} myPick={live.picks[g.id]} />)}
-              <p className="pb-1 pt-1 text-center text-[11px] tracking-wide text-slate-400">
+              <p className="pb-1 pt-1 text-center text-[11px] tracking-wide text-slate-500">
                 {live.finalCount} of {live.games.length} final
                 {live.syncedAgo ? ` · ${live.syncedAgo}` : ""}
               </p>

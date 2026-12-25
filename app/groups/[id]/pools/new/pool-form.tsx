@@ -168,7 +168,7 @@ export default function PoolForm({
                     className="h-4 w-4 accent-[#c2410c]"
                   />
                   <span className="font-medium">{g.label}</span>
-                  <span className="text-xs text-slate-400">{fmtKickoff(g.starts_at)} ET</span>
+                  <span className="text-xs text-slate-500">{fmtKickoff(g.starts_at)} ET</span>
                 </label>
               ))}
             </div>
@@ -198,7 +198,7 @@ export default function PoolForm({
                     className="h-4 w-4 accent-[#c2410c]"
                   />
                   <span className="font-medium">{g.label}</span>
-                  <span className="text-xs text-slate-400">{fmtKickoff(g.starts_at)} ET</span>
+                  <span className="text-xs text-slate-500">{fmtKickoff(g.starts_at)} ET</span>
                 </label>
               ))}
             </div>

@@ -12,6 +12,7 @@
 // the sweep (and any action that lands action on them) applies their
 // timeout immediately instead of handing them another deadline.
 
+import { UserError, dbError } from "../user-error";
 import { createServiceClient } from "@/lib/supabase/service";
 import { sendPushToUser, sendPushToUsers } from "@/lib/notify";
 import {
@@ -173,7 +174,7 @@ export async function loadTable(service: ServiceClient, tableId: string): Promis
     .select("*")
     .eq("id", tableId)
     .single();
-  if (error || !data) throw new Error("Poker table not found.");
+  if (error || !data) throw new UserError("Poker table not found.");
   return data as TableRow;
 }
 
@@ -185,7 +186,7 @@ export async function loadSeats(service: ServiceClient, tableId: string): Promis
     .select("*")
     .eq("table_id", tableId)
     .order("seat_no", { ascending: true });
-  if (error) throw new Error(error.message);
+  if (error) throw dbError(error);
   return (data ?? []) as SeatRow[];
 }
 
@@ -195,7 +196,7 @@ export async function loadHand(service: ServiceClient, handId: string): Promise<
     .select("*")
     .eq("id", handId)
     .single();
-  if (error || !data) throw new Error("Poker hand not found.");
+  if (error || !data) throw new UserError("Poker hand not found.");
   return data as HandRow;
 }
 
@@ -211,7 +212,7 @@ export async function loadActiveHand(
     .order("hand_no", { ascending: false })
     .limit(1)
     .maybeSingle();
-  if (error) throw new Error(error.message);
+  if (error) throw dbError(error);
   return (data as HandRow) ?? null;
 }
 
@@ -226,7 +227,7 @@ export async function loadLatestHand(
     .order("hand_no", { ascending: false })
     .limit(1)
     .maybeSingle();
-  if (error) throw new Error(error.message);
+  if (error) throw dbError(error);
   return (data as HandRow) ?? null;
 }
 
@@ -237,7 +238,7 @@ async function actedUserIds(service: ServiceClient, handId: string): Promise<Set
     .from("poker_actions")
     .select("user_id")
     .eq("hand_id", handId);
-  if (error) throw new Error(error.message);
+  if (error) throw dbError(error);
   return new Set(((data ?? []) as { user_id: string }[]).map((r) => r.user_id));
 }
 
@@ -283,7 +284,7 @@ export async function dealHand(
     .from("poker_tables")
     .update({ hand_no: handNo, next_deal_at: nextDeal.toISOString() })
     .eq("id", table.id);
-  if (tErr) throw new Error(tErr.message);
+  if (tErr) throw dbError(tErr);
   table.hand_no = handNo;
   table.next_deal_at = nextDeal.toISOString();
 
@@ -319,7 +320,7 @@ export async function processHandEnd(
       updated_at: now.toISOString(),
     })
     .eq("id", hand.id);
-  if (hErr) throw new Error(hErr.message);
+  if (hErr) throw dbError(hErr);
   hand.status = "complete";
   stats.handsCompleted++;
 
@@ -331,7 +332,7 @@ export async function processHandEnd(
       .from("poker_seats")
       .update({ stack, status: seats[i].status })
       .eq("id", seats[i].id);
-    if (error) throw new Error(error.message);
+    if (error) throw dbError(error);
   }
 
   const alive = seats.filter((s) => s.stack > 0);
@@ -341,7 +342,7 @@ export async function processHandEnd(
       .from("poker_tables")
       .update({ status: "complete", winner_user_id: winner.user_id, next_deal_at: null })
       .eq("id", table.id);
-    if (tErr) throw new Error(tErr.message);
+    if (tErr) throw dbError(tErr);
     table.status = "complete";
     table.winner_user_id = winner.user_id;
     table.next_deal_at = null;
@@ -354,7 +355,7 @@ export async function processHandEnd(
         { table_id: table.id, user_id: winner.user_id, points: POKER_WINNER_POINTS },
         { onConflict: "table_id", ignoreDuplicates: true },
       );
-    if (wErr) throw new Error(wErr.message);
+    if (wErr) throw dbError(wErr);
     await notifyChampion(service, table, seats, winner.user_id);
     return;
   }
@@ -365,7 +366,7 @@ export async function processHandEnd(
       .from("poker_tables")
       .update({ next_deal_at: slot.toISOString() })
       .eq("id", table.id);
-    if (error) throw new Error(error.message);
+    if (error) throw dbError(error);
     table.next_deal_at = slot.toISOString();
     return;
   }
@@ -434,7 +435,7 @@ async function applyAndSettle(
       amount,
       is_timeout: currentIsTimeout,
     });
-    if (aErr) throw new Error(aErr.message);
+    if (aErr) throw dbError(aErr);
     acted.add(seat.user_id);
     if (currentIsTimeout) {
       timeouts[seat.user_id] = (timeouts[seat.user_id] ?? 0) + 1;
@@ -457,7 +458,7 @@ async function applyAndSettle(
         updated_at: now.toISOString(),
       })
       .eq("id", hand.id);
-    if (uErr) throw new Error(uErr.message);
+    if (uErr) throw dbError(uErr);
     hand.timeouts = timeouts;
 
     const nextSeat = state.toAct;
@@ -474,7 +475,7 @@ async function applyAndSettle(
       .from("poker_hands")
       .update({ action_deadline_at: deadline.toISOString(), updated_at: now.toISOString() })
       .eq("id", hand.id);
-    if (dErr) throw new Error(dErr.message);
+    if (dErr) throw dbError(dErr);
     hand.action_deadline_at = deadline.toISOString();
     // The clock settled on a new player — tap them, unless the hand
     // came back around to the player who just acted (heads-up street
@@ -555,7 +556,7 @@ export async function sweepTable(
       .from("poker_tables")
       .update({ next_deal_at: slot.toISOString() })
       .eq("id", table.id);
-    if (error) throw new Error(error.message);
+    if (error) throw dbError(error);
     table.next_deal_at = slot.toISOString();
     return stats;
   }
@@ -606,7 +607,7 @@ export async function sweepAllTables(
     .from("poker_tables")
     .select("*")
     .eq("status", "running");
-  if (error) throw new Error(error.message);
+  if (error) throw dbError(error);
   const totals = newStats();
   let tablesSwept = 0;
   for (const row of (data ?? []) as TableRow[]) {
@@ -645,7 +646,7 @@ export async function listMyPokerTurns(
     .from("poker_seats")
     .select("table_id")
     .eq("user_id", userId);
-  if (error) throw new Error(error.message);
+  if (error) throw dbError(error);
   const tableIds = [...new Set(((mySeats ?? []) as { table_id: string }[]).map((s) => s.table_id))];
 
   const turns: MyPokerTurn[] = [];

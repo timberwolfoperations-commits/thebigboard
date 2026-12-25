@@ -84,7 +84,7 @@ export default async function NewSurvivorPage({
                   ))}
                 </select>
               </Field>
-              <p className="text-xs leading-relaxed text-slate-400">
+              <p className="text-xs leading-relaxed text-slate-500">
                 Everyone gets one entry. Pick one team a week — win and advance, lose and
                 you&rsquo;re out, no team twice. Entries close at the first kickoff of the
                 start week.

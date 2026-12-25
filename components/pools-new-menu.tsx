@@ -42,7 +42,7 @@ export default function PoolsNewMenu({
             role="menu"
             className="absolute right-0 z-20 mt-2 w-72 rounded-2xl border border-slate-200 bg-white p-1.5 shadow-lg"
           >
-            <p className="px-3 pb-1 pt-2 text-xs font-semibold uppercase tracking-wider text-slate-400">
+            <p className="px-3 pb-1 pt-2 text-xs font-semibold uppercase tracking-wider text-slate-500">
               New pool in which group?
             </p>
             {groups.map((g) => (

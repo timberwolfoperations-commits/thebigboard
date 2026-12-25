@@ -90,7 +90,7 @@ export default function BottomBar() {
               href={t.href}
               aria-current={active ? "page" : undefined}
               className={`flex flex-1 flex-col items-center gap-0.5 py-2 ${
-                active ? "text-orange-700" : "text-slate-400 hover:text-slate-600"
+                active ? "text-orange-700" : "text-slate-500 hover:text-slate-800"
               }`}
             >
               {t.icon}

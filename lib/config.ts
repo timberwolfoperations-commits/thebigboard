@@ -1,4 +1,6 @@
 // Tuning knobs for the settlement lifecycle.
+import { UserError } from "./user-error";
+
 export const GRACE_DAYS = 3; // days past settle date before the deadbeat board
 export const AUTO_SETTLE_DAYS = 7; // days past settle date before an undisputed proposal auto-settles
 
@@ -91,14 +93,14 @@ export function parseScoringFormula(raw: string): ScoringFormula {
     const t = line.trim();
     if (!t) continue;
     const parts = t.split(",").map((s) => s.trim());
-    if (parts.length < 2) throw new Error(`Can't parse formula line: "${line}" — use STAT, points.`);
+    if (parts.length < 2) throw new UserError(`Can't parse formula line: "${line}" — use STAT, points.`);
     const key = parts[0].toUpperCase();
     const val = parseFloat(parts[1]);
-    if (!key || !Number.isFinite(val)) throw new Error(`Can't parse formula line: "${line}".`);
-    if (formula[key] !== undefined) throw new Error(`Duplicate stat in formula: ${key}.`);
+    if (!key || !Number.isFinite(val)) throw new UserError(`Can't parse formula line: "${line}".`);
+    if (formula[key] !== undefined) throw new UserError(`Duplicate stat in formula: ${key}.`);
     formula[key] = val;
   }
-  if (Object.keys(formula).length === 0) throw new Error("The scoring formula needs at least one stat.");
+  if (Object.keys(formula).length === 0) throw new UserError("The scoring formula needs at least one stat.");
   return formula;
 }
 

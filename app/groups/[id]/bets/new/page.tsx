@@ -68,7 +68,7 @@ export default async function NewBetPage({ params }: { params: Promise<{ id: str
             <Field label="Locks at (Eastern)">
               <input name="lock_at" type="datetime-local" required defaultValue={lockDefault} className={inputClass} />
             </Field>
-            <p className="mt-1 text-xs text-slate-400">
+            <p className="mt-1 text-xs text-slate-500">
               Nobody can accept after this time — set it to kickoff for a live bet.
             </p>
           </div>
@@ -88,7 +88,7 @@ export default async function NewBetPage({ params }: { params: Promise<{ id: str
                     className="h-4 w-4 accent-slate-900"
                   />
                   {m.name}
-                  {m.user_id === user.id && <span className="text-xs text-slate-400">(you)</span>}
+                  {m.user_id === user.id && <span className="text-xs text-slate-500">(you)</span>}
                 </label>
               ))}
             </div>

@@ -5,8 +5,10 @@ import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { settleOverdueBets, respondToBet } from "@/lib/actions";
 import { GRACE_DAYS } from "@/lib/config";
-import { Card, StatusBadge } from "@/components/ui";
-import CopyButton from "@/components/copy-button";
+import { Card, StatusBadge, SubmitButton } from "@/components/ui";
+import ShareButton from "@/components/share-button";
+import { loadFinishedPoolIds } from "@/lib/finished-pools";
+import { standingsText } from "@/lib/chat-copy";
 import NewMenu from "@/components/new-menu";
 import GroupMemberRoleButton from "@/components/group-member-role";
 import { isSiteCommissioner } from "@/lib/commissioner";
@@ -325,6 +327,24 @@ export default async function GroupPage({ params }: { params: Promise<{ id: stri
   const runningPoker = pokerList.filter((t: any) => t.status !== "complete");
   const finishedPoker = pokerList.filter((t: any) => t.status === "complete");
 
+  // Every game final but nobody crowned yet: out of "Happening now".
+  const lockedNow = (p: any) => new Date(p.lock_at).getTime() <= quizNow;
+  const finishedIds = await loadFinishedPoolIds(
+    supabase,
+    openPickem.filter(lockedNow).map((p) => p.id),
+    openPools.filter(lockedNow).map((p) => p.id)
+  );
+  const livePools = openPools.filter((p) => !finishedIds.has(p.id));
+  const livePickem = openPickem.filter((p) => !finishedIds.has(p.id));
+  const awaitingAward = [
+    ...openPools
+      .filter((p) => finishedIds.has(p.id))
+      .map((p) => ({ id: p.id, name: p.name, path: "pools", n: entriesByPool.get(p.id) ?? 0 })),
+    ...openPickem
+      .filter((p) => finishedIds.has(p.id))
+      .map((p) => ({ id: p.id, name: p.name, path: "pickem", n: pickersByPool.get(p.id)?.size ?? 0 })),
+  ];
+
   const host = (await headers()).get("host") ?? "";
   const proto = host.startsWith("localhost") ? "http" : "https";
   const inviteUrl = `${proto}://${host}/join/${group.invite_token}`;
@@ -391,8 +411,8 @@ export default async function GroupPage({ params }: { params: Promise<{ id: stri
   const anythingLive =
     liveSeasonCards.length > 0 ||
     open.length > 0 ||
-    openPools.length > 0 ||
-    openPickem.length > 0 ||
+    livePools.length > 0 ||
+    livePickem.length > 0 ||
     survivorList.length > 0 ||
     runningPoker.length > 0;
 
@@ -404,7 +424,11 @@ export default async function GroupPage({ params }: { params: Promise<{ id: stri
       <div>
         <GroupSwitcher groups={myGroups} currentId={id} memberCount={memberList.length} />
         <div className="mt-3 flex flex-wrap items-center gap-2">
-          <CopyButton text={inviteUrl} label="Copy invite link" />
+          <ShareButton
+            text={`Get in here: ${group.name} on The Big Board.`}
+            url={inviteUrl}
+            label="Invite the chat"
+          />
           <NewMenu groupId={id} />
           {myRole === "admin" && (
             <span className="inline-block rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-bold uppercase tracking-wider text-slate-500">
@@ -439,7 +463,7 @@ export default async function GroupPage({ params }: { params: Promise<{ id: stri
               </div>
             </div>
           </div>
-          <p className="mt-2 text-[11px] text-slate-400">
+          <p className="mt-2 text-[11px] text-slate-500">
             Points land when a contest ends — the season champion banks theirs after
             the final round.
           </p>
@@ -462,7 +486,7 @@ export default async function GroupPage({ params }: { params: Promise<{ id: stri
           <GroupSectionTitle>Deadbeat Board</GroupSectionTitle>
           <div className="space-y-2">
             {deadbeats.map((b) => (
-              <Link key={b.id} href={`/groups/${id}/bets/${b.id}`}>
+              <Link key={b.id} href={`/groups/${id}/bets/${b.id}`} className="block">
                 <div className="rounded-2xl border border-red-200 bg-red-50 px-4 py-2.5 shadow-sm transition hover:border-red-400">
                   <div className="flex items-center justify-between gap-2">
                     <p className={tileTitleClass}>{b.title}</p>
@@ -506,7 +530,7 @@ export default async function GroupPage({ params }: { params: Promise<{ id: stri
           <GroupSectionTitle>Happening now</GroupSectionTitle>
           <div className="space-y-2">
             {liveSeasonCards.map((s) => (
-              <Link key={s.id} href={`/groups/${id}/pickem/season/${s.id}`}>
+              <Link key={s.id} href={`/groups/${id}/pickem/season/${s.id}`} className="block">
                 <div className="rounded-2xl border border-slate-900 bg-slate-900 px-4 py-3.5 shadow-sm text-white transition hover:border-slate-700">
                   <div className="flex items-center justify-between gap-2">
                     <p className="font-display text-base font-semibold uppercase tracking-wide">
@@ -526,11 +550,11 @@ export default async function GroupPage({ params }: { params: Promise<{ id: stri
                 </div>
               </Link>
             ))}
-            {openPools.map((p: any) => {
+            {livePools.map((p: any) => {
               const locked = new Date(p.lock_at).getTime() <= Date.now();
               const n = entriesByPool.get(p.id) ?? 0;
               return (
-                <Link key={p.id} href={`/groups/${id}/pools/${p.id}`}>
+                <Link key={p.id} href={`/groups/${id}/pools/${p.id}`} className="block">
                   <div className={tileClass}>
                     <div className="flex items-center justify-between gap-2">
                       <p className={tileTitleClass}>{p.name}</p>
@@ -549,11 +573,11 @@ export default async function GroupPage({ params }: { params: Promise<{ id: stri
                 </Link>
               );
             })}
-            {openPickem.map((p: any) => {
+            {livePickem.map((p: any) => {
               const locked = new Date(p.lock_at).getTime() <= Date.now();
               const n = pickersByPool.get(p.id)?.size ?? 0;
               return (
-                <Link key={p.id} href={`/groups/${id}/pickem/${p.id}`}>
+                <Link key={p.id} href={`/groups/${id}/pickem/${p.id}`} className="block">
                   <div className={tileClass}>
                     <div className="flex items-center justify-between gap-2">
                       <p className={tileTitleClass}>{p.name}</p>
@@ -581,7 +605,7 @@ export default async function GroupPage({ params }: { params: Promise<{ id: stri
             {survivorList.map((p: any) => {
               const n = survivorCountByPool.get(p.id) ?? 0;
               return (
-                <Link key={p.id} href={`/groups/${id}/survivor/${p.id}`}>
+                <Link key={p.id} href={`/groups/${id}/survivor/${p.id}`} className="block">
                   <div className={tileClass}>
                     <div className="flex items-center justify-between gap-2">
                       <p className={tileTitleClass}>{p.name}</p>
@@ -599,7 +623,7 @@ export default async function GroupPage({ params }: { params: Promise<{ id: stri
             {runningPoker.map((t: any) => {
               const n = seatedByTable.get(t.id) ?? 0;
               return (
-                <Link key={t.id} href={`/groups/${id}/poker/${t.id}`}>
+                <Link key={t.id} href={`/groups/${id}/poker/${t.id}`} className="block">
                   <div className={tileClass}>
                     <div className="flex items-center justify-between gap-2">
                       <p className={tileTitleClass}>{t.name}</p>
@@ -626,6 +650,26 @@ export default async function GroupPage({ params }: { params: Promise<{ id: stri
         </div>
       )}
 
+      {awaitingAward.length > 0 && (
+        <div>
+          <GroupSectionTitle>Final, not awarded</GroupSectionTitle>
+          <div className="divide-y divide-slate-100 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+            {awaitingAward.map((p) => (
+              <Link
+                key={p.id}
+                href={`/groups/${id}/${p.path}/${p.id}`}
+                className="flex items-center justify-between gap-3 px-4 py-2.5 hover:bg-slate-50"
+              >
+                <span className={`min-w-0 truncate ${tileTitleClass}`}>{p.name}</span>
+                <span className="shrink-0 text-[13px] text-slate-600">
+                  {p.n} {p.n === 1 ? "entry" : "entries"}
+                </span>
+              </Link>
+            ))}
+          </div>
+        </div>
+      )}
+
       {quizList.length > 0 && (
         <div>
           <GroupSectionTitle>Quizzes</GroupSectionTitle>
@@ -634,7 +678,7 @@ export default async function GroupPage({ params }: { params: Promise<{ id: stri
               const closed = new Date(q.close_at).getTime() <= Date.now();
               const played = playedByQuiz.get(q.id) ?? 0;
               return (
-                <Link key={q.id} href={`/groups/${id}/quiz/${q.id}`}>
+                <Link key={q.id} href={`/groups/${id}/quiz/${q.id}`} className="block">
                   <div className={tileClass}>
                     <div className="flex items-center justify-between gap-2">
                       <p className={tileTitleClass}>{q.title}</p>
@@ -685,7 +729,7 @@ export default async function GroupPage({ params }: { params: Promise<{ id: stri
             {finishedPoker.map((t: any) => {
               const n = seatedByTable.get(t.id) ?? 0;
               return (
-                <Link key={t.id} href={`/groups/${id}/poker/${t.id}`}>
+                <Link key={t.id} href={`/groups/${id}/poker/${t.id}`} className="block">
                   <div className={tileClass}>
                     <div className="flex items-center justify-between gap-2">
                       <p className={tileTitleClass}>{t.name}</p>
@@ -711,7 +755,7 @@ export default async function GroupPage({ params }: { params: Promise<{ id: stri
       <div>
         <GroupSectionTitle>Leaderboard — lifetime points</GroupSectionTitle>
         <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-          <div className="flex items-center gap-1.5 border-b border-slate-100 px-3 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+          <div className="flex items-center gap-1.5 border-b border-slate-100 px-3 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-500">
             <span className="min-w-0 flex-1">Plr</span>
             <span className="w-8 text-right">Pts</span>
             <span className="w-9 text-right">Wins</span>
@@ -756,7 +800,7 @@ export default async function GroupPage({ params }: { params: Promise<{ id: stri
                     {m.wins}
                   </span>
                   <span
-                    className={`w-8 text-right text-[13px] tabular-nums ${r != null ? "" : "text-slate-400"}`}
+                    className={`w-8 text-right text-[13px] tabular-nums ${r != null ? "" : "text-slate-500"}`}
                   >
                     {r ?? "NR"}
                   </span>
@@ -765,6 +809,14 @@ export default async function GroupPage({ params }: { params: Promise<{ id: stri
             })}
           </div>
         </div>
+        <div className="mt-3">
+          <ShareButton
+            quiet
+            label="Send standings to the chat"
+            text={standingsText(group.name, leaderboard)}
+            url={inviteUrl}
+          />
+        </div>
       </div>
 
       {(settledPools.length > 0 || settledPickem.length > 0 || settledSeasonCards.length > 0) && (
@@ -772,7 +824,7 @@ export default async function GroupPage({ params }: { params: Promise<{ id: stri
           <GroupSectionTitle>Settled pools</GroupSectionTitle>
           <div className="space-y-2">
             {settledSeasonCards.map((s) => (
-              <Link key={s.id} href={`/groups/${id}/pickem/season/${s.id}`}>
+              <Link key={s.id} href={`/groups/${id}/pickem/season/${s.id}`} className="block">
                 <div className={tileClass}>
                   <div className="flex items-center justify-between gap-2">
                     <p className={tileTitleClass}>{s.name}</p>
@@ -792,7 +844,7 @@ export default async function GroupPage({ params }: { params: Promise<{ id: stri
             {settledPools.map((p: any) => {
               const n = entriesByPool.get(p.id) ?? 0;
               return (
-                <Link key={p.id} href={`/groups/${id}/pools/${p.id}`}>
+                <Link key={p.id} href={`/groups/${id}/pools/${p.id}`} className="block">
                   <div className={tileClass}>
                     <div className="flex items-center justify-between gap-2">
                       <p className={tileTitleClass}>{p.name}</p>
@@ -810,7 +862,7 @@ export default async function GroupPage({ params }: { params: Promise<{ id: stri
             {settledPickem.map((p: any) => {
               const n = pickersByPool.get(p.id)?.size ?? 0;
               return (
-                <Link key={p.id} href={`/groups/${id}/pickem/${p.id}`}>
+                <Link key={p.id} href={`/groups/${id}/pickem/${p.id}`} className="block">
                   <div className={tileClass}>
                     <div className="flex items-center justify-between gap-2">
                       <p className={tileTitleClass}>{p.name}</p>
@@ -880,9 +932,7 @@ function PendingBetRow({
       {imWaiting && (
         <div className="mt-3 flex gap-2">
           <form action={accept}>
-            <button className="rounded-full bg-slate-900 px-5 py-2 text-sm font-semibold text-white hover:bg-slate-700">
-              Accept
-            </button>
+            <SubmitButton>Accept</SubmitButton>
           </form>
           <form action={decline}>
             <button className="rounded-full border border-slate-300 bg-white px-5 py-2 text-sm font-semibold text-slate-600 hover:border-slate-400">
@@ -905,7 +955,7 @@ function BetRow({
   nameOf: (uid: string) => string;
 }) {
   return (
-    <Link href={`/groups/${groupId}/bets/${bet.id}`}>
+    <Link href={`/groups/${groupId}/bets/${bet.id}`} className="block">
       <div className={tileClass}>
         <div className="flex items-center justify-between gap-2">
           <p className={tileTitleClass}>{bet.title}</p>

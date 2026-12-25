@@ -7,6 +7,7 @@ import { computeEntryScores } from "@/lib/pool-scoring";
 import { loadHostNames, loadMyGuestPoolIds, loadOpenPoolDiscovery } from "@/lib/open-pools";
 import { createServiceClient } from "@/lib/supabase/service";
 import { listMyPokerTurns } from "@/lib/poker/server";
+import { loadFinishedPoolIds } from "@/lib/finished-pools";
 import { Card, SectionTitle } from "@/components/ui";
 import HappeningPoolCard from "@/components/happening-pool-card";
 import SetupBanner from "@/components/setup-banner";
@@ -154,12 +155,12 @@ export default async function Dashboard({
       ? await Promise.all([
           supabase
             .from("pools")
-            .select("id, name, group_id, lock_at, winner_user_id, winner_points")
+            .select("id, name, group_id, lock_at, winner_user_id, winner_points, created_by")
             .in("group_id", visibleGroupIds)
             .order("lock_at", { ascending: false }),
           supabase
             .from("pickem_pools")
-            .select("id, name, variant, group_id, lock_at, winner_user_id, winner_points, scratched")
+            .select("id, name, variant, group_id, lock_at, winner_user_id, winner_points, scratched, created_by")
             .in("group_id", visibleGroupIds)
             .order("lock_at", { ascending: false }),
           supabase
@@ -178,7 +179,7 @@ export default async function Dashboard({
   if (guestPickemIds.length) {
     const { data: guestPickemPools } = await supabase
       .from("pickem_pools")
-      .select("id, name, variant, group_id, lock_at, winner_user_id, winner_points, scratched")
+      .select("id, name, variant, group_id, lock_at, winner_user_id, winner_points, scratched, created_by")
       .in("id", guestPickemIds);
     pickemList.push(...((guestPickemPools ?? []) as any[]));
   }
@@ -528,8 +529,20 @@ export default async function Dashboard({
     };
   }
 
-  const happening = [...liveRoster.map((p) => ({ ...p, kind: "roster" as const })), ...livePickem.map((p) => ({ ...p, kind: "pickem" as const }))]
+  const unsettled = [...liveRoster.map((p) => ({ ...p, kind: "roster" as const })), ...livePickem.map((p) => ({ ...p, kind: "pickem" as const }))]
     .sort((a, b) => new Date(b.lock_at).getTime() - new Date(a.lock_at).getTime());
+
+  // Over but not awarded yet: these used to sit under "Happening now" as
+  // "Live" for weeks. They get their own section, and whoever runs the
+  // pool gets a nudge to crown somebody.
+  const isLocked = (p: any) => new Date(p.lock_at).getTime() <= now;
+  const finishedIds = await loadFinishedPoolIds(
+    supabase,
+    livePickem.filter(isLocked).map((p) => p.id),
+    liveRoster.filter(isLocked).map((p) => p.id)
+  );
+  const happening = unsettled.filter((p) => !finishedIds.has(p.id));
+  const finished = unsettled.filter((p) => finishedIds.has(p.id));
 
   const standings = new Map<string, { rank: number | null; points: number | null; count: number } | null>();
   const liveData = new Map<string, LivePoolData | null>();
@@ -564,6 +577,20 @@ export default async function Dashboard({
       }
     })
   );
+
+  await Promise.all(
+    finished.map(async (p) => {
+      standings.set(p.id, p.kind === "roster" ? await rosterStanding(p.id) : await pickemStanding(p.id));
+    })
+  );
+
+  // Survivors nobody joined before kickoff can never start; drop them.
+  const liveSurvivors = survivorList.filter((p) => {
+    const st = survivorStates.get(p.id);
+    if (!st || st.decided) return false;
+    const kickedOff = st.firstKickoff != null && new Date(st.firstKickoff).getTime() <= now;
+    return !(st.entries.length === 0 && kickedOff);
+  });
 
   const settled = [
     ...settledRoster.map((p) => ({ ...p, kind: "roster" as const, variant: "roster" })),
@@ -608,7 +635,7 @@ export default async function Dashboard({
             {openBetList.map((b: any) => {
               const waiting = betWaitingCount.get(b.id) ?? 0;
               return (
-                <Link key={b.id} href={`/groups/${b.group_id}/bets/${b.id}`}>
+                <Link key={b.id} href={`/groups/${b.group_id}/bets/${b.id}`} className="block">
                   <Card className="transition hover:border-slate-400">
                     <div className="flex items-center justify-between gap-2">
                       <p className="truncate font-display text-lg font-semibold uppercase tracking-wide">
@@ -648,7 +675,7 @@ export default async function Dashboard({
 
       <div>
         <SectionTitle>Happening now</SectionTitle>
-        {happening.length === 0 && survivorList.filter((p) => !survivorStates.get(p.id)?.decided).length === 0 ? (
+        {happening.length === 0 && liveSurvivors.length === 0 ? (
           <Card>
             <p className="text-sm text-slate-500">No action on the board. Fix that.</p>
           </Card>
@@ -708,13 +735,11 @@ export default async function Dashboard({
                 />
               );
             })}
-            {survivorList
-              .filter((p) => !survivorStates.get(p.id)?.decided)
-              .map((p) => {
+            {liveSurvivors.map((p) => {
                 const st = survivorStates.get(p.id)!;
                 const mine = st.entries.find((e) => e.user_id === user.id);
                 return (
-                  <Link key={`survivor-${p.id}`} href={`/groups/${p.group_id}/survivor/${p.id}`}>
+                  <Link key={`survivor-${p.id}`} href={`/groups/${p.group_id}/survivor/${p.id}`} className="block">
                     <Card className="transition hover:border-slate-400">
                       <div className="flex items-center justify-between gap-2">
                         <p className="truncate font-display text-lg font-semibold uppercase tracking-wide">
@@ -749,17 +774,65 @@ export default async function Dashboard({
         )}
       </div>
 
+      {finished.length > 0 && (
+        <details className="group">
+          <summary className="flex cursor-pointer list-none items-center justify-between rounded-lg [&::-webkit-details-marker]:hidden">
+            <span className="font-display text-xl font-semibold uppercase tracking-wider text-slate-900">
+              Final, not awarded ({finished.length})
+            </span>
+            <span className="text-sm font-semibold text-slate-600 group-open:hidden">Show</span>
+            <span className="hidden text-sm font-semibold text-slate-600 group-open:inline">Hide</span>
+          </summary>
+          <div className="mt-3 space-y-2">
+            {finished.map((p: any) => {
+              const st = standings.get(p.id);
+              const mineToAward = p.created_by === userId;
+              return (
+                <Link
+                  key={`${p.kind}-${p.id}`}
+                  href={`/groups/${p.group_id}/${p.kind === "roster" ? "pools" : "pickem"}/${p.id}`}
+                  className="flex items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white px-5 py-3 shadow-sm transition hover:border-slate-400"
+                >
+                  <span className="min-w-0">
+                    <span className="block truncate font-display text-lg font-semibold uppercase tracking-wide">
+                      {p.name}
+                    </span>
+                    <span className="block text-sm text-slate-500">
+                      {groupName.get(p.group_id)} ·{" "}
+                      {!st
+                        ? "nobody entered"
+                        : st.rank != null
+                          ? `you finished ${ordinal(st.rank)} of ${st.count}`
+                          : `${st.count} ${st.count === 1 ? "entry" : "entries"}`}
+                    </span>
+                  </span>
+                  <span className="shrink-0 text-sm font-semibold text-accent">
+                    {mineToAward ? (st ? "Crown a winner" : "Close it out") : "See the board"}
+                  </span>
+                </Link>
+              );
+            })}
+          </div>
+        </details>
+      )}
+
       {settled.length > 0 && (
-        <div>
-          <SectionTitle>Settled</SectionTitle>
-          <div className="space-y-2">
+        <details className="group">
+          <summary className="flex cursor-pointer list-none items-center justify-between rounded-lg [&::-webkit-details-marker]:hidden">
+            <span className="font-display text-xl font-semibold uppercase tracking-wider text-slate-900">
+              Settled ({settled.length})
+            </span>
+            <span className="text-sm font-semibold text-slate-600 group-open:hidden">Show</span>
+            <span className="hidden text-sm font-semibold text-slate-600 group-open:inline">Hide</span>
+          </summary>
+          <div className="mt-3 space-y-2">
             {settled.map((p: any) => {
               const href =
                 p.kind === "roster"
                   ? `/groups/${p.group_id}/pools/${p.id}`
                   : `/groups/${p.group_id}/pickem/${p.id}`;
               return (
-                <Link key={`${p.kind}-${p.id}`} href={href}>
+                <Link key={`${p.kind}-${p.id}`} href={href} className="block">
                   <Card className="transition hover:border-slate-400">
                     <div className="flex items-center justify-between gap-2">
                       <p className="truncate font-display text-lg font-semibold uppercase tracking-wide text-slate-500">
@@ -783,7 +856,7 @@ export default async function Dashboard({
               );
             })}
           </div>
-        </div>
+        </details>
       )}
     </div>
   );

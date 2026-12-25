@@ -68,7 +68,7 @@ export default async function NewQuizPage({
                     </option>
                   ))}
                 </select>
-                <p className="mt-1 text-xs leading-relaxed text-slate-400">
+                <p className="mt-1 text-xs leading-relaxed text-slate-500">
                   Medium blends Easy and Medium questions — the bank's Medium runs hard.
                 </p>
               </Field>
@@ -90,7 +90,7 @@ export default async function NewQuizPage({
                 className={inputClass}
               />
             </Field>
-            <p className="text-xs leading-relaxed text-slate-400">
+            <p className="text-xs leading-relaxed text-slate-500">
               Everyone in the group gets one run at the same questions before it
               closes — 15 seconds a question, so nobody can look anything up. Most
               correct wins; ties go to the fastest total time. Winner takes +1 pt

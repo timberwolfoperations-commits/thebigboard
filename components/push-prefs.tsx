@@ -32,7 +32,7 @@ function CategorySwitch({
     <div className="flex items-center justify-between gap-4 py-3">
       <div>
         <p className="text-sm font-semibold text-slate-700">{label}</p>
-        <p className="mt-0.5 text-xs text-slate-400">{blurb}</p>
+        <p className="mt-0.5 text-xs text-slate-500">{blurb}</p>
       </div>
       <button
         type="button"

@@ -77,7 +77,7 @@ export default async function PoolsPage() {
 
       {openPoolCards.length > 0 && (
         <section className="space-y-3">
-          <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+          <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-500">
             Open pools — jump in
           </h2>
           {openPoolCards.map((pool) => (
@@ -87,7 +87,7 @@ export default async function PoolsPage() {
       )}
 
       <section className="space-y-3">
-        <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+        <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-500">
           Start your own
         </h2>
         {groups.length === 0 ? (

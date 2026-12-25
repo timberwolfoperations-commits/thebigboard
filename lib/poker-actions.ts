@@ -1,5 +1,6 @@
 "use server";
 
+import { UserError, dbError } from "@/lib/user-error";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
@@ -58,7 +59,7 @@ async function memberRole(supabase: SessionClient, groupId: string, userId: stri
     .eq("group_id", groupId)
     .eq("user_id", userId)
     .maybeSingle();
-  if (!data) throw new Error("You're not in this group.");
+  if (!data) throw new UserError("You're not in this group.");
   return data.role as "admin" | "member";
 }
 
@@ -146,7 +147,7 @@ export async function createPokerTable(
       stack: STARTING_STACK,
       status: "active",
     });
-    if (sErr) throw new Error(sErr.message);
+    if (sErr) throw dbError(sErr);
   } catch (e) {
     // Don't leave a seat-less table behind.
     await service.from("poker_tables").delete().eq("id", table.id);
@@ -170,7 +171,7 @@ export async function joinPokerTable(tableId: string): Promise<PokerTableView> {
   const table = await loadTable(service, tableId);
   await memberRole(supabase, table.group_id, user.id);
   if (table.status !== "lobby") {
-    throw new Error(
+    throw new UserError(
       table.status === "complete"
         ? "This table has finished."
         : "This table is already running — the lobby closed when the first hand was dealt.",
@@ -178,10 +179,10 @@ export async function joinPokerTable(tableId: string): Promise<PokerTableView> {
   }
   const seats = await loadSeats(service, table.id);
   if (seats.some((s) => s.user_id === user.id)) {
-    throw new Error("You're already in.");
+    throw new UserError("You're already in.");
   }
   if (seats.length >= MAX_SEATS) {
-    throw new Error("This table is full — ten at a table, max.");
+    throw new UserError("This table is full — ten at a table, max.");
   }
   const { error } = await service.from("poker_seats").insert({
     table_id: table.id,
@@ -190,7 +191,7 @@ export async function joinPokerTable(tableId: string): Promise<PokerTableView> {
     stack: STARTING_STACK,
     status: "active",
   });
-  if (error) throw new Error(error.message);
+  if (error) throw dbError(error);
 
   revalidatePath(`/groups/${table.group_id}`);
   revalidatePath(`/groups/${table.group_id}/poker/${table.id}`);
@@ -209,22 +210,22 @@ export async function startPokerTable(tableId: string): Promise<PokerTableView> 
   const table = await loadTable(service, tableId);
   await memberRole(supabase, table.group_id, user.id);
   if (table.created_by !== user.id) {
-    throw new Error("Only the player who started this table can deal the first hand.");
+    throw new UserError("Only the player who started this table can deal the first hand.");
   }
   if (table.status !== "lobby") {
-    throw new Error(
+    throw new UserError(
       table.status === "complete" ? "This table has finished." : "This table is already running.",
     );
   }
   const seats = await loadSeats(service, table.id);
   if (seats.length < 2) {
-    throw new Error("Need at least two players to deal — wait for someone to tap I'm in.");
+    throw new UserError("Need at least two players to deal — wait for someone to tap I'm in.");
   }
   const { error: tErr } = await service
     .from("poker_tables")
     .update({ status: "running" })
     .eq("id", table.id);
-  if (tErr) throw new Error(tErr.message);
+  if (tErr) throw dbError(tErr);
   table.status = "running";
 
   const now = new Date();
@@ -251,12 +252,12 @@ function toEngineAction(input: PokerActionInput): Action {
     case "raise": {
       const to = Number(input.to);
       if (!Number.isInteger(to) || to <= 0) {
-        throw new Error("A raise needs a whole-chip amount to raise to.");
+        throw new UserError("A raise needs a whole-chip amount to raise to.");
       }
       return { type: "raise", to };
     }
     default:
-      throw new Error("That isn't a poker action.");
+      throw new UserError("That isn't a poker action.");
   }
 }
 
@@ -268,18 +269,18 @@ export async function act(handId: string, input: PokerActionInput): Promise<Poke
   const service = createServiceClient();
 
   const hand = await loadHand(service, handId);
-  if (hand.status !== "active") throw new Error("That hand is over.");
+  if (hand.status !== "active") throw new UserError("That hand is over.");
   const table = await loadTable(service, hand.table_id);
-  if (table.status !== "running") throw new Error("This table has finished.");
+  if (table.status !== "running") throw new UserError("This table has finished.");
   await memberRole(supabase, table.group_id, user.id);
 
   const seats = await loadSeats(service, table.id);
   const mySeat = seats.findIndex((s) => s.user_id === user.id);
-  if (mySeat < 0) throw new Error("You're not seated at this table.");
+  if (mySeat < 0) throw new UserError("You're not seated at this table.");
 
   const state = deserializeState(hand.state);
-  if (state.toAct === null) throw new Error("That hand is over.");
-  if (state.toAct !== mySeat) throw new Error("It's not your turn yet.");
+  if (state.toAct === null) throw new UserError("That hand is over.");
+  if (state.toAct !== mySeat) throw new UserError("It's not your turn yet.");
 
   await applyPlayerAction(
     service,
@@ -310,11 +311,11 @@ export async function dealNextHand(tableId: string): Promise<PokerTableView> {
   const table = await loadTable(service, tableId);
   await memberRole(supabase, table.group_id, user.id);
   if (table.created_by !== user.id) {
-    throw new Error("Only the player who started this table can deal a hand early.");
+    throw new UserError("Only the player who started this table can deal a hand early.");
   }
-  if (table.status !== "running") throw new Error("This table has finished.");
+  if (table.status !== "running") throw new UserError("This table has finished.");
   if (await loadActiveHand(service, table.id)) {
-    throw new Error("A hand is already live at this table.");
+    throw new UserError("A hand is already live at this table.");
   }
   try {
     await dealNextHandNow(service, table, new Date());
@@ -372,7 +373,7 @@ async function buildView(
       .eq("hand_id", latest.id)
       .order("created_at", { ascending: true })
       .order("id", { ascending: true });
-    if (error) throw new Error(error.message);
+    if (error) throw dbError(error);
     actionLog = ((logRows ?? []) as any[]).map((r) => ({
       id: r.id,
       userId: r.user_id,

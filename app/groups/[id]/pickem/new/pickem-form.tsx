@@ -223,7 +223,7 @@ export default function PickemForm({
                   {ats && g.line && (
                     <span className="text-xs font-semibold text-slate-500">{g.line}</span>
                   )}
-                  <span className="text-xs text-slate-400">{fmtKickoff(g.starts_at)} ET</span>
+                  <span className="text-xs text-slate-500">{fmtKickoff(g.starts_at)} ET</span>
                 </label>
               ))}
             </div>

@@ -73,7 +73,7 @@ export default function HeaderMenu({
             role="menu"
             className="absolute right-0 z-20 mt-2 max-h-[70vh] w-72 overflow-y-auto rounded-2xl border border-slate-200 bg-white p-1.5 shadow-lg"
           >
-            <p className="px-3 pb-1 pt-2 text-xs font-semibold uppercase tracking-wider text-slate-400">
+            <p className="px-3 pb-1 pt-2 text-xs font-semibold uppercase tracking-wider text-slate-500">
               Groups
             </p>
             <button type="button" onClick={() => pick(null)} className={itemClass}>
@@ -91,7 +91,7 @@ export default function HeaderMenu({
                 <Link
                   href={`/groups/${g.id}`}
                   onClick={close}
-                  className="shrink-0 px-3 py-2.5 text-xs font-semibold text-slate-400 hover:text-slate-900"
+                  className="shrink-0 px-3 py-2.5 text-xs font-semibold text-slate-500 hover:text-slate-900"
                 >
                   Manage →
                 </Link>

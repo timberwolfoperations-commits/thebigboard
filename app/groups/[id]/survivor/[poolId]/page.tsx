@@ -228,15 +228,15 @@ export default async function SurvivorPoolPage({
               </p>
             )}
             {burned.length > 0 && (
-              <p className="mt-2 text-xs text-slate-400">
+              <p className="mt-2 text-xs text-slate-500">
                 Already used: {burned.join(", ")} — no team twice.
               </p>
             )}
             <div className="mt-4 space-y-2">
               {currentGames.map((g) => {
-                const started = g.starts_at
-                  ? new Date(g.starts_at).getTime() <= now
-                  : false;
+                const started =
+                  Boolean(myPick?.started) ||
+                  (g.starts_at ? new Date(g.starts_at).getTime() <= now : false);
                 const teams = [g.away_team, g.home_team].filter(Boolean) as string[];
                 return (
                   <div
@@ -245,7 +245,7 @@ export default async function SurvivorPoolPage({
                   >
                     <div className="min-w-0">
                       <p className="truncate text-sm font-medium text-slate-800">{g.label}</p>
-                      <p className="text-xs text-slate-400">
+                      <p className="text-xs text-slate-500">
                         {g.status === "final"
                           ? `Final · ${g.away_team} ${g.away_score} – ${g.home_score} ${g.home_team}`
                           : g.status === "in_progress"
@@ -271,7 +271,7 @@ export default async function SurvivorPoolPage({
                                 : used
                                   ? "cursor-not-allowed bg-slate-100 text-slate-300 line-through"
                                   : started
-                                    ? "cursor-not-allowed bg-slate-100 text-slate-400"
+                                    ? "cursor-not-allowed bg-slate-100 text-slate-500"
                                     : "border border-slate-300 text-slate-700 hover:bg-slate-100"
                             }`}
                           >
@@ -326,7 +326,7 @@ export default async function SurvivorPoolPage({
           <Card className="overflow-x-auto p-0">
             <table className="w-full min-w-[420px] text-sm">
               <thead>
-                <tr className="border-b border-slate-100 text-left text-xs uppercase tracking-wide text-slate-400">
+                <tr className="border-b border-slate-100 text-left text-xs uppercase tracking-wide text-slate-500">
                   <th className="px-4 py-2.5 font-semibold">Entry</th>
                   {gridWeeks.map((w) => (
                     <th key={w} className="px-2 py-2.5 text-center font-semibold">
@@ -343,7 +343,7 @@ export default async function SurvivorPoolPage({
                       key={e.entry_id}
                       className={`border-b border-slate-50 last:border-0 ${
                         e.user_id === user.id ? "bg-slate-50" : ""
-                      } ${e.alive ? "" : "text-slate-400"}`}
+                      } ${e.alive ? "" : "text-slate-500"}`}
                     >
                       <td className="px-4 py-2.5">
                         <span className="flex items-center gap-2">
@@ -353,7 +353,7 @@ export default async function SurvivorPoolPage({
                               {e.display_name}
                             </span>
                             {e.user_id === user.id && (
-                              <span className="ml-1 text-xs text-slate-400">(you)</span>
+                              <span className="ml-1 text-xs text-slate-500">(you)</span>
                             )}
                             {isChamp ? (
                               <span className="ml-2 rounded-full bg-orange-100 px-2 py-0.5 text-xs font-semibold text-orange-900">
@@ -405,7 +405,7 @@ export default async function SurvivorPoolPage({
             </table>
           </Card>
         )}
-        <p className="mt-3 text-xs leading-relaxed text-slate-400">
+        <p className="mt-3 text-xs leading-relaxed text-slate-500">
           Pick one team each week. Win and you advance; lose, tie, or forget to pick and
           you&rsquo;re out. No team twice. A pick locks at its game&rsquo;s kickoff — until
           then, only you can see it.

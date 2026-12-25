@@ -3,7 +3,12 @@ import { createClient } from "@/lib/supabase/server";
 import { SignInButton } from "@/components/AuthButtons";
 import { Card } from "@/components/ui";
 
-export default async function Home() {
+export default async function Home({
+  searchParams,
+}: {
+  searchParams: Promise<{ error?: string }>;
+}) {
+  const { error } = await searchParams;
   const supabase = await createClient();
   const {
     data: { user },
@@ -22,10 +27,15 @@ export default async function Home() {
         The Big Board
       </h1>
       <p className="mx-auto mt-3 max-w-md text-slate-600">
-        Bet your friends on anything. The bet is written down, both sides sign
+        The game board for your group chat. Bet your friends on anything. The bet is written down, both sides sign
         off, and the points live forever. No more &ldquo;that&rsquo;s not what we
         agreed on.&rdquo;
       </p>
+      {error === "auth" && (
+        <p role="alert" className="mx-auto mt-5 max-w-sm rounded-xl bg-red-50 px-4 py-3 text-sm text-red-800">
+          That sign-in link expired or was already used. Sign in again below.
+        </p>
+      )}
       <div className="mt-6">
         <SignInButton />
       </div>

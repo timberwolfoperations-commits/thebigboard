@@ -267,14 +267,14 @@ export default async function QuizPage({
                 >
                   <p className="flex items-center gap-2.5">
                     {rankedRow && (
-                      <span className="font-display text-lg font-semibold tabular-nums text-slate-400">
+                      <span className="font-display text-lg font-semibold tabular-nums text-slate-500">
                         {ranked.indexOf(r) + 1}
                       </span>
                     )}
                     <Avatar name={r.display_name} animal={avatars.get(r.user_id)} size={28} />
                     <span className="text-sm font-medium">
                       {r.display_name}
-                      {r.user_id === user.id && <span className="ml-1 text-xs text-slate-400">(you)</span>}
+                      {r.user_id === user.id && <span className="ml-1 text-xs text-slate-500">(you)</span>}
                       {winnerIds.has(r.user_id) && (
                         <span className="ml-1 text-xs font-semibold text-accent">· winner</span>
                       )}
@@ -285,14 +285,14 @@ export default async function QuizPage({
                       <p className="flex items-baseline gap-1.5">
                         <span className="font-display text-3xl font-bold tabular-nums leading-none">
                           {r.correct_count}
-                          <span className="text-lg text-slate-400">/{quiz.question_count}</span>
+                          <span className="text-lg text-slate-500">/{quiz.question_count}</span>
                         </span>
-                        <span className="text-xs tabular-nums text-slate-400">
+                        <span className="text-xs tabular-nums text-slate-500">
                           {formatTotalTime(r.total_ms)}
                         </span>
                       </p>
                     ) : (
-                      <span className="text-xs font-semibold text-slate-400">finished</span>
+                      <span className="text-xs font-semibold text-slate-500">finished</span>
                     )
                   ) : (
                     <span className="text-xs font-semibold text-[#c2410c]">in the hot seat…</span>
@@ -303,7 +303,7 @@ export default async function QuizPage({
           </Card>
         )}
         {!canSeeScores && finishedRuns.length > 0 && (
-          <p className="mt-2 text-xs text-slate-400">
+          <p className="mt-2 text-xs text-slate-500">
             Scores stay hidden until you finish your run or the quiz closes.
           </p>
         )}

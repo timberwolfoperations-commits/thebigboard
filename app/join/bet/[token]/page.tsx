@@ -82,7 +82,7 @@ export default async function JoinBetPage({ params }: { params: Promise<{ token:
       <form action={accept} className="mt-5">
         <SubmitButton>Accept the bet</SubmitButton>
       </form>
-      <p className="mt-3 text-xs text-slate-400">
+      <p className="mt-3 text-xs text-slate-500">
         Accepting joins you to {bet.group_name} too. One tap, you&rsquo;re in.
       </p>
     </Card>

@@ -1,8 +1,11 @@
 "use server";
 
+import { UserError, dbError } from "@/lib/user-error";
+import { parseEastern } from "@/lib/eastern";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { createServiceClient } from "@/lib/supabase/service";
 import {
   assertCanAdministerForGroup,
   assertCanCreateForGroup,
@@ -36,7 +39,7 @@ async function memberRole(
     .eq("group_id", groupId)
     .eq("user_id", userId)
     .maybeSingle();
-  if (!data) throw new Error("You're not in this group.");
+  if (!data) throw new UserError("You're not in this group.");
   return data.role as "admin" | "member";
 }
 
@@ -64,13 +67,13 @@ async function assertPoolAccess(
     .eq("user_id", userId)
     .maybeSingle();
   if (guest) return "guest" as const;
-  throw new Error("You're not in this group.");
+  throw new UserError("You're not in this group.");
 }
 
-// datetime-local has no timezone; the app is Eastern-first for v1.
+// datetime-local has no timezone; every lock in the app is Eastern.
 function parseEasternLock(raw: string): Date {
-  const d = new Date(`${raw}:00-04:00`); // EDT (Oct). Revisit in EST.
-  if (isNaN(d.getTime())) throw new Error("That lock time doesn't parse.");
+  const d = parseEastern(raw);
+  if (!d) throw new UserError("That lock time doesn't parse.");
   return d;
 }
 
@@ -81,7 +84,7 @@ async function loadPickemPool(poolId: string) {
     .select("*")
     .eq("id", poolId)
     .single();
-  if (error || !pool) throw new Error("Pool not found.");
+  if (error || !pool) throw new UserError("Pool not found.");
   return { supabase, pool: pool as any };
 }
 
@@ -108,13 +111,13 @@ export async function createPickemPool(groupId: string, formData: FormData) {
     (variant === "standard" || variant === "confidence") &&
     formData.get("use_spread") != null;
 
-  if (!name) throw new Error("Give your pool a name.");
+  if (!name) throw new UserError("Give your pool a name.");
   if (!["standard", "over_under", "confidence"].includes(variant)) {
-    throw new Error("That variant isn't playable yet.");
+    throw new UserError("That variant isn't playable yet.");
   }
 
   const gameIds = [...new Set(formData.getAll("game_ids").map(String))].filter(Boolean);
-  if (gameIds.length === 0) throw new Error("Pick at least one game for the slate.");
+  if (gameIds.length === 0) throw new UserError("Pick at least one game for the slate.");
 
   // Only link games that actually exist in the games table. For an ATS
   // pool this also reads each game's current line — the one frozen onto
@@ -137,11 +140,11 @@ export async function createPickemPool(groupId: string, formData: FormData) {
     })
   );
   const linked = gameIds.filter((id) => validIds.has(id));
-  if (linked.length === 0) throw new Error("Those games aren't in the slate anymore.");
+  if (linked.length === 0) throw new UserError("Those games aren't in the slate anymore.");
   // Top 5 Confidence is pick-5-of-the-slate: the slate has to hold at
   // least 5 games or nobody can fill a card.
   if (variant === "confidence" && linked.length < CONFIDENCE_PICK_COUNT) {
-    throw new Error(
+    throw new UserError(
       `A Top 5 pool needs at least ${CONFIDENCE_PICK_COUNT} games on the slate.`
     );
   }
@@ -156,19 +159,19 @@ export async function createPickemPool(groupId: string, formData: FormData) {
   let lockAt: Date;
   if (lockRaw) {
     lockAt = parseEasternLock(lockRaw);
-    if (lockAt.getTime() <= Date.now()) throw new Error("Lock time has to be in the future.");
+    if (lockAt.getTime() <= Date.now()) throw new UserError("Lock time has to be in the future.");
   } else {
     const starts = gameRows
       .filter((g) => validIds.has(g.id))
       .map((g) => new Date(g.starts_at).getTime())
       .filter((t) => Number.isFinite(t))
       .sort((a, b) => a - b);
-    if (starts.length === 0) throw new Error("Those games aren't in the slate anymore.");
+    if (starts.length === 0) throw new UserError("Those games aren't in the slate anymore.");
     lockAt = new Date(
       variant === "confidence" ? starts[starts.length - 1] : starts[0]
     );
     if (lockAt.getTime() <= Date.now()) {
-      throw new Error("Those games have already started — pick games that haven't tipped off yet.");
+      throw new UserError("Those games have already started — pick games that haven't tipped off yet.");
     }
   }
 
@@ -188,7 +191,7 @@ export async function createPickemPool(groupId: string, formData: FormData) {
     })
     .select("id")
     .single();
-  if (error) throw new Error(error.message);
+  if (error) throw dbError(error);
 
   // ATS pools freeze each game's line right here: lines move all week,
   // and everyone in the pool has to grade against the same number.
@@ -201,7 +204,7 @@ export async function createPickemPool(groupId: string, formData: FormData) {
         spread: useSpread ? (spreadById.get(game_id) ?? null) : null,
       }))
     );
-  if (gErr) throw new Error(gErr.message);
+  if (gErr) throw dbError(gErr);
 
   // Pool-open push (phase 1): everyone entered except the creator
   // hears picks are open. notifyPickemPoolOpen never throws — a
@@ -224,12 +227,12 @@ export async function savePickemPick(poolId: string, formData: FormData) {
   const { pool } = await loadPickemPool(poolId);
   await assertPoolAccess(supabase, pool.group_id, poolId, user.id);
   if (new Date(pool.lock_at).getTime() <= Date.now()) {
-    throw new Error("Picks are locked.");
+    throw new UserError("Picks are locked.");
   }
 
   const gameId = String(formData.get("game_id") ?? "");
   const picked = String(formData.get("picked_team") ?? "").trim().toUpperCase();
-  if (!gameId || !picked) throw new Error("Pick a team.");
+  if (!gameId || !picked) throw new UserError("Pick a team.");
 
   const { data: link } = await supabase
     .from("pickem_pool_games")
@@ -237,19 +240,19 @@ export async function savePickemPick(poolId: string, formData: FormData) {
     .eq("pool_id", poolId)
     .eq("game_id", gameId)
     .maybeSingle();
-  if (!link) throw new Error("That game isn't in this pool.");
+  if (!link) throw new UserError("That game isn't in this pool.");
 
   const { data: game } = await supabase
     .from("games")
     .select("home_team, away_team, starts_at")
     .eq("id", gameId)
     .single();
-  if (!game) throw new Error("Game not found.");
+  if (!game) throw new UserError("Game not found.");
   if (new Date(game.starts_at).getTime() <= Date.now()) {
-    throw new Error("That game already kicked off.");
+    throw new UserError("That game already kicked off.");
   }
   const teams = [game.home_team, game.away_team].map((t) => String(t ?? "").toUpperCase());
-  if (!teams.includes(picked)) throw new Error("Pick one of the two teams.");
+  if (!teams.includes(picked)) throw new UserError("Pick one of the two teams.");
 
   const { error } = await supabase.from("pickem_picks").upsert(
     {
@@ -261,7 +264,7 @@ export async function savePickemPick(poolId: string, formData: FormData) {
     },
     { onConflict: "pool_id,user_id,game_id" }
   );
-  if (error) throw new Error(error.message);
+  if (error) throw dbError(error);
 
   revalidatePath(`/groups/${pool.group_id}/pickem/${poolId}`);
 }
@@ -278,15 +281,15 @@ export async function saveConfidencePick(poolId: string, formData: FormData) {
   const { pool } = await loadPickemPool(poolId);
   await assertPoolAccess(supabase, pool.group_id, poolId, user.id);
   if (pool.variant !== "confidence") {
-    throw new Error("That pool doesn't rank picks.");
+    throw new UserError("That pool doesn't rank picks.");
   }
   if (new Date(pool.lock_at).getTime() <= Date.now()) {
-    throw new Error("Picks are locked.");
+    throw new UserError("Picks are locked.");
   }
 
   const gameId = String(formData.get("game_id") ?? "");
   const picked = String(formData.get("picked_team") ?? "").trim().toUpperCase();
-  if (!gameId || !picked) throw new Error("Pick a team.");
+  if (!gameId || !picked) throw new UserError("Pick a team.");
 
   const { data: link } = await supabase
     .from("pickem_pool_games")
@@ -294,19 +297,19 @@ export async function saveConfidencePick(poolId: string, formData: FormData) {
     .eq("pool_id", poolId)
     .eq("game_id", gameId)
     .maybeSingle();
-  if (!link) throw new Error("That game isn't in this pool.");
+  if (!link) throw new UserError("That game isn't in this pool.");
 
   const { data: game } = await supabase
     .from("games")
     .select("home_team, away_team, starts_at")
     .eq("id", gameId)
     .single();
-  if (!game) throw new Error("Game not found.");
+  if (!game) throw new UserError("Game not found.");
   if (new Date(game.starts_at).getTime() <= Date.now()) {
-    throw new Error("That game already kicked off.");
+    throw new UserError("That game already kicked off.");
   }
   const teams = [game.home_team, game.away_team].map((t) => String(t ?? "").toUpperCase());
-  if (!teams.includes(picked)) throw new Error("Pick one of the two teams.");
+  if (!teams.includes(picked)) throw new UserError("Pick one of the two teams.");
 
   const { data: mine } = await supabase
     .from("pickem_picks")
@@ -322,14 +325,14 @@ export async function saveConfidencePick(poolId: string, formData: FormData) {
       .filter((n) => Number.isFinite(n))
   );
   if (!existing && myPicks.length >= CONFIDENCE_PICK_COUNT) {
-    throw new Error(`Top 5 means 5 picks — drop one to change your card.`);
+    throw new UserError(`Top 5 means 5 picks — drop one to change your card.`);
   }
 
   const wanted = Number(String(formData.get("confidence") ?? ""));
   let rank: number;
   if (Number.isFinite(wanted) && wanted >= 1 && wanted <= CONFIDENCE_PICK_COUNT) {
     if (usedRanks.has(wanted)) {
-      throw new Error(`You already used ${wanted} on another game.`);
+      throw new UserError(`You already used ${wanted} on another game.`);
     }
     rank = wanted;
   } else if (existing && Number.isFinite(Number(existing.confidence))) {
@@ -338,7 +341,7 @@ export async function saveConfidencePick(poolId: string, formData: FormData) {
     // Highest free rank: first pick lands on 5, then 4, and so on.
     rank = CONFIDENCE_PICK_COUNT;
     while (rank > 1 && usedRanks.has(rank)) rank--;
-    if (usedRanks.has(rank)) throw new Error(`You've used all ${CONFIDENCE_PICK_COUNT} ranks.`);
+    if (usedRanks.has(rank)) throw new UserError(`You've used all ${CONFIDENCE_PICK_COUNT} ranks.`);
   }
 
   const { error } = await supabase.from("pickem_picks").upsert(
@@ -352,7 +355,7 @@ export async function saveConfidencePick(poolId: string, formData: FormData) {
     },
     { onConflict: "pool_id,user_id,game_id" }
   );
-  if (error) throw new Error(error.message);
+  if (error) throw dbError(error);
 
   revalidatePath(`/groups/${pool.group_id}/pickem/${poolId}`);
 }
@@ -365,11 +368,11 @@ export async function clearPickemPick(poolId: string, formData: FormData) {
   const { pool } = await loadPickemPool(poolId);
   await assertPoolAccess(supabase, pool.group_id, poolId, user.id);
   if (new Date(pool.lock_at).getTime() <= Date.now()) {
-    throw new Error("Picks are locked.");
+    throw new UserError("Picks are locked.");
   }
 
   const gameId = String(formData.get("game_id") ?? "");
-  if (!gameId) throw new Error("Pick a game to clear.");
+  if (!gameId) throw new UserError("Pick a game to clear.");
 
   const { data: game } = await supabase
     .from("games")
@@ -377,7 +380,7 @@ export async function clearPickemPick(poolId: string, formData: FormData) {
     .eq("id", gameId)
     .single();
   if (game && new Date(game.starts_at).getTime() <= Date.now()) {
-    throw new Error("That game already kicked off.");
+    throw new UserError("That game already kicked off.");
   }
 
   const { error } = await supabase
@@ -386,7 +389,7 @@ export async function clearPickemPick(poolId: string, formData: FormData) {
     .eq("pool_id", poolId)
     .eq("user_id", user.id)
     .eq("game_id", gameId);
-  if (error) throw new Error(error.message);
+  if (error) throw dbError(error);
 
   revalidatePath(`/groups/${pool.group_id}/pickem/${poolId}`);
 }
@@ -404,8 +407,8 @@ export async function awardPickemWinner(poolId: string) {
   const { pool } = await loadPickemPool(poolId);
   const role = await memberRole(supabase, pool.group_id, user.id);
   assertCanAdministerForGroup(user, role);
-  if (pool.created_by !== user.id) throw new Error("Only the commish awards the winner.");
-  if (new Date(pool.lock_at).getTime() > Date.now()) throw new Error("The pool isn't locked yet.");
+  if (pool.created_by !== user.id) throw new UserError("Only the commish awards the winner.");
+  if (new Date(pool.lock_at).getTime() > Date.now()) throw new UserError("The pool isn't locked yet.");
 
   const { data: links } = await supabase
     .from("pickem_pool_games")
@@ -416,33 +419,36 @@ export async function awardPickemWinner(poolId: string) {
     ? await supabase.from("games").select("status").in("id", gameIds)
     : { data: [] };
   if (!games || (games as any[]).length === 0 || (games as any[]).some((g: any) => g.status !== "final")) {
-    throw new Error("Wait until every game is final.");
+    throw new UserError("Wait until every game is final.");
   }
 
   const { computePickemLeaderboard } = await import("./pickem-scoring");
   const board = await computePickemLeaderboard(supabase, poolId);
-  if (!board.length) throw new Error("No picks to award.");
+  if (!board.length) throw new UserError("No picks to award.");
 
   const { data: already } = await supabase
     .from("pickem_pool_winners")
     .select("user_id")
     .eq("pool_id", poolId);
   if ((already ?? []).length > 0 || pool.winner_user_id)
-    throw new Error("This pool already has a winner.");
+    throw new UserError("This pool already has a winner.");
 
   const topScore = board[0].points;
   const coWinners = board.filter((r) => r.points === topScore);
 
-  const { error: werr } = await supabase
+  // Points are written with the service client: players' own database
+  // access can't touch winner rows (migration 035).
+  const service = createServiceClient();
+  const { error: werr } = await service
     .from("pickem_pool_winners")
     .insert(coWinners.map((r) => ({ pool_id: poolId, user_id: r.user_id, points: 10 })));
-  if (werr) throw new Error(werr.message);
+  if (werr) throw dbError(werr);
 
-  const { error } = await supabase
+  const { error } = await service
     .from("pickem_pools")
     .update({ winner_user_id: coWinners[0].user_id, winner_points: 10 })
     .eq("id", poolId);
-  if (error) throw new Error(error.message);
+  if (error) throw dbError(error);
 
   revalidatePath(`/groups/${pool.group_id}/pickem/${poolId}`);
   revalidatePath(`/groups/${pool.group_id}`);
@@ -457,10 +463,10 @@ export async function scratchPickemPool(poolId: string) {
   const { pool } = await loadPickemPool(poolId);
   const role = await memberRole(supabase, pool.group_id, user.id);
   assertCanAdministerForGroup(user, role);
-  if (pool.created_by !== user.id) throw new Error("Only the commish scratches the pool.");
-  if (new Date(pool.lock_at).getTime() > Date.now()) throw new Error("The pool isn't locked yet.");
-  if (pool.winner_user_id) throw new Error("This pool already has a winner.");
-  if (pool.scratched) throw new Error("This pool is already scratched.");
+  if (pool.created_by !== user.id) throw new UserError("Only the commish scratches the pool.");
+  if (new Date(pool.lock_at).getTime() > Date.now()) throw new UserError("The pool isn't locked yet.");
+  if (pool.winner_user_id) throw new UserError("This pool already has a winner.");
+  if (pool.scratched) throw new UserError("This pool is already scratched.");
 
   const { data: links } = await supabase
     .from("pickem_pool_games")
@@ -471,14 +477,14 @@ export async function scratchPickemPool(poolId: string) {
     ? await supabase.from("games").select("status").in("id", gameIds)
     : { data: [] };
   if (!games || (games as any[]).length === 0 || (games as any[]).some((g: any) => g.status !== "final")) {
-    throw new Error("Wait until every game is final.");
+    throw new UserError("Wait until every game is final.");
   }
 
   const { error } = await supabase
     .from("pickem_pools")
     .update({ scratched: true })
     .eq("id", poolId);
-  if (error) throw new Error(error.message);
+  if (error) throw dbError(error);
 
   revalidatePath(`/groups/${pool.group_id}/pickem/${poolId}`);
   revalidatePath(`/groups/${pool.group_id}`);
@@ -493,16 +499,16 @@ export async function setPickemLines(poolId: string, formData: FormData) {
   const { pool } = await loadPickemPool(poolId);
   const role = await memberRole(supabase, pool.group_id, user.id);
   assertCanAdministerForGroup(user, role);
-  if (pool.created_by !== user.id) throw new Error("Only the commish sets the lines.");
-  if (pool.variant !== "over_under") throw new Error("This pool isn't over/under.");
-  if (new Date(pool.lock_at).getTime() <= Date.now()) throw new Error("Picks are locked.");
+  if (pool.created_by !== user.id) throw new UserError("Only the commish sets the lines.");
+  if (pool.variant !== "over_under") throw new UserError("This pool isn't over/under.");
+  if (new Date(pool.lock_at).getTime() <= Date.now()) throw new UserError("Picks are locked.");
 
   let parsed: any[];
   try {
     parsed = JSON.parse(String(formData.get("lines") ?? "[]"));
-    if (!Array.isArray(parsed)) throw new Error("bad shape");
+    if (!Array.isArray(parsed)) throw new UserError("bad shape");
   } catch {
-    throw new Error("Those lines didn't parse.");
+    throw new UserError("Those lines didn't parse.");
   }
 
   const { VALID_PROP_KEYS } = await import("./prop-stats");
@@ -513,15 +519,15 @@ export async function setPickemLines(poolId: string, formData: FormData) {
     const stat_key = String(l?.stat_key ?? "").trim();
     const line = Number(l?.line);
     if (!player_name || !stat_key || !Number.isFinite(line)) continue; // skip blank rows
-    if (!VALID_PROP_KEYS.has(stat_key)) throw new Error(`"${stat_key}" isn't a settable stat.`);
+    if (!VALID_PROP_KEYS.has(stat_key)) throw new UserError(`"${stat_key}" isn't a settable stat.`);
     clean.push({ pool_id: poolId, player_name, team, stat_key, line });
   }
-  if (clean.length === 0) throw new Error("Add at least one line.");
+  if (clean.length === 0) throw new UserError("Add at least one line.");
 
   const { error: dErr } = await supabase.from("pickem_lines").delete().eq("pool_id", poolId);
-  if (dErr) throw new Error(dErr.message);
+  if (dErr) throw dbError(dErr);
   const { error: iErr } = await supabase.from("pickem_lines").insert(clean);
-  if (iErr) throw new Error(iErr.message);
+  if (iErr) throw dbError(iErr);
 
   revalidatePath(`/groups/${pool.group_id}/pickem/${poolId}`);
 }
@@ -657,14 +663,14 @@ export async function savePropPick(poolId: string, formData: FormData) {
   const { supabase, user } = await getUser();
   const { pool } = await loadPickemPool(poolId);
   await assertPoolAccess(supabase, pool.group_id, poolId, user.id);
-  if (pool.variant !== "over_under") throw new Error("This pool isn't over/under.");
+  if (pool.variant !== "over_under") throw new UserError("This pool isn't over/under.");
   if (new Date(pool.lock_at).getTime() <= Date.now()) {
-    throw new Error("Picks are locked.");
+    throw new UserError("Picks are locked.");
   }
 
   const lineId = String(formData.get("line_id") ?? "");
   const side = String(formData.get("side") ?? "");
-  if (!lineId || (side !== "over" && side !== "under")) throw new Error("Pick over or under.");
+  if (!lineId || (side !== "over" && side !== "under")) throw new UserError("Pick over or under.");
 
   const { data: line } = await supabase
     .from("pickem_lines")
@@ -672,7 +678,7 @@ export async function savePropPick(poolId: string, formData: FormData) {
     .eq("pool_id", poolId)
     .eq("id", lineId)
     .maybeSingle();
-  if (!line) throw new Error("That prop isn't in this pool.");
+  if (!line) throw new UserError("That prop isn't in this pool.");
 
   const { error } = await supabase.from("pickem_prop_picks").upsert(
     {
@@ -684,7 +690,7 @@ export async function savePropPick(poolId: string, formData: FormData) {
     },
     { onConflict: "pool_id,user_id,line_id" }
   );
-  if (error) throw new Error(error.message);
+  if (error) throw dbError(error);
 
   revalidatePath(`/groups/${pool.group_id}/pickem/${poolId}`);
 }
