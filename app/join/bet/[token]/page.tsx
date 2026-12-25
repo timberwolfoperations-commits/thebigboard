@@ -21,7 +21,7 @@ export default async function JoinBetPage({ params }: { params: Promise<{ token:
   if (!bet) {
     return (
       <Card className="text-center">
-        <p className="font-display text-xl font-bold uppercase tracking-wide">
+        <p className="font-display text-xl font-bold">
           That invite link doesn&rsquo;t work.
         </p>
         <p className="mt-1 text-sm text-slate-600">Ask your friend to send a fresh one.</p>
@@ -32,10 +32,10 @@ export default async function JoinBetPage({ params }: { params: Promise<{ token:
   if (!user) {
     return (
       <Card className="text-center">
-        <p className="font-display text-xl font-bold uppercase tracking-wider text-accent">
+        <p className="font-display text-xl font-bold text-accent">
           You&rsquo;re invited to a bet
         </p>
-        <p className="mt-3 font-display text-3xl font-bold uppercase leading-tight tracking-wide">
+        <p className="mt-3 font-display text-3xl font-bold leading-tight">
           {bet.bet_title}
         </p>
         {bet.bet_description && (
@@ -66,10 +66,10 @@ export default async function JoinBetPage({ params }: { params: Promise<{ token:
 
   return (
     <Card className="text-center">
-      <p className="font-display text-xl font-bold uppercase tracking-wider text-accent">
+      <p className="font-display text-xl font-bold text-accent">
         You&rsquo;re invited to a bet
       </p>
-      <p className="mt-3 font-display text-3xl font-bold uppercase leading-tight tracking-wide">
+      <p className="mt-3 font-display text-3xl font-bold leading-tight">
         {bet.bet_title}
       </p>
       {bet.bet_description && (

@@ -75,7 +75,7 @@ There is **zero custom login code** in this app. The entire flow:
 2. Google confirms it's you and sends you back to `/auth/callback`.
 3. Supabase hands the browser a session cookie. Done.
 
-The `middleware.ts` file just keeps that cookie fresh. `lib/supabase/server.ts`
+The `proxy.ts` file just keeps that cookie fresh. `lib/supabase/server.ts`
 reads it so every database query runs *as you*. That's the whole auth system —
 if login ever breaks, it's a config issue in the Supabase dashboard, not a code
 issue.
@@ -126,7 +126,7 @@ app/auth/callback/route.ts      Google sends you back here after sign-in
 lib/actions.ts                  EVERYTHING the app can do (the whole rulebook)
 lib/supabase/{client,server,    Supabase connections (browser / server / session refresh)
   middleware}.ts
-middleware.ts                   Keeps you signed in
+proxy.ts                        Keeps you signed in
 components/ui.tsx               Buttons, cards, badges (the only styling file)
 components/AuthButtons.tsx      Sign in / sign out buttons
 
@@ -138,19 +138,24 @@ exactly one function there. If you want to know "what happens when someone
 approves?", read `approveSettlement` — it's ~20 lines. New features go there
 first, UI second.
 
-## The look (design tokens — don't drift from these)
+## The look (a draft board, don't drift from it)
 
-- **Display font:** Barlow Condensed, via the `font-display` class. Headlines,
-  group names, bet titles, leaderboard numbers, section headers. Body text stays
-  the default sans.
-- **Accent color:** burnt orange (`text-accent` / `bg-accent` / `border-accent`,
-  `#c2410c`). Used sparingly: the leader's points, winner names, section
-  numbers on the landing page. Buttons stay near-black.
-- **No emojis as icons.** The logo is a black square with a "B". If you need an
-  icon, use type or a simple shape.
-- **Voice:** confident, trash-talk-adjacent, never corporate. "No action on the
-  board. Fix that." — not "Nothing running. Start something."
-- Background is warm off-white (`#faf9f7`), not slate gray.
+- **One sticker colour per group chat** (`lib/group-colors.ts`). The colour is
+  how you tell whose game is whose, so never use those colours for anything
+  else.
+- **Navy marker on a white wall.** The `slate-*` classes are re-pointed at navy
+  in `app/globals.css`. Red (`accent`) is for sharing, live games and counts.
+- **One typeface:** Archivo. `font-display` is the wide, heavy cut for names and
+  numbers. Sentence case everywhere, no all-caps labels.
+- **Lines, not boxes.** Lists are rows with rules between them.
+
+## Groups are a filter, not a place
+
+Home (`/dashboard`), Standings (`/standings`) and Start (`/new`) cover every chat
+at once, and the coloured chips narrow them without leaving the page. A group's
+own page still exists for members, invites and history, but nothing should ever
+*require* going there to play. Standings lists each friend once, however many
+chats you share.
 
 ## The simplicity contract (for future AI help)
 

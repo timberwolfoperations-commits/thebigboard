@@ -13,7 +13,7 @@ export function Card({ children, className = "" }: { children: ReactNode; classN
 
 export function SectionTitle({ children }: { children: ReactNode }) {
   return (
-    <h2 className="mb-3 font-display text-xl font-semibold uppercase tracking-wider text-slate-900">
+    <h2 className="mb-3 font-display text-xl font-semibold text-slate-900">
       {children}
     </h2>
   );
@@ -52,7 +52,7 @@ export function SubmitButton({ children, disabled = false }: { children: ReactNo
     <button
       type="submit"
       disabled={off}
-      className="rounded-full bg-slate-900 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-40"
+      className="rounded-md bg-slate-900 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-40"
     >
       {pending ? "Working…" : children}
     </button>
@@ -65,7 +65,7 @@ export function DangerButton({ children }: { children: ReactNode }) {
     <button
       type="submit"
       disabled={pending}
-      className="rounded-full border border-red-300 px-4 py-2 text-sm font-semibold text-red-700 transition hover:bg-red-50 disabled:opacity-60"
+      className="rounded-md border border-red-300 px-4 py-2 text-sm font-semibold text-red-700 transition hover:bg-red-50 disabled:opacity-60"
     >
       {pending ? "Working…" : children}
     </button>

@@ -40,7 +40,7 @@ function daysOverdue(settleDate: string) {
 // shared component (same pattern as the season page).
 function GroupSectionTitle({ children }: { children: ReactNode }) {
   return (
-    <h2 className="mb-2 font-display text-lg font-semibold uppercase tracking-wider text-slate-900">
+    <h2 className="mb-2 font-display text-lg font-semibold text-slate-900">
       {children}
     </h2>
   );
@@ -52,10 +52,10 @@ function GroupSectionTitle({ children }: { children: ReactNode }) {
 const tileClass =
   "rounded-2xl border border-slate-200 bg-white px-4 py-2.5 shadow-sm transition hover:border-slate-400";
 const tileTitleClass =
-  "font-display text-[15px] font-semibold uppercase tracking-wide";
+  "font-display text-[15px] font-semibold";
 const tileSubClass = "mt-0.5 text-[13px] text-slate-600";
 const chipClass =
-  "inline-block shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold";
+  "inline-block shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold";
 
 export default async function GroupPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -431,7 +431,7 @@ export default async function GroupPage({ params }: { params: Promise<{ id: stri
           />
           <NewMenu groupId={id} />
           {myRole === "admin" && (
-            <span className="inline-block rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+            <span className="inline-block rounded-full bg-slate-100 px-2 py-0.5 text-xs font-bold text-slate-500">
               You&rsquo;re an admin
             </span>
           )}
@@ -446,7 +446,7 @@ export default async function GroupPage({ params }: { params: Promise<{ id: stri
       {myRow && (
         <div>
           <div className="rounded-2xl border border-slate-900 bg-slate-900 px-4 py-4 text-white shadow-sm">
-            <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+            <p className="text-xs font-semibold text-slate-400">
               Your all-time points
             </p>
             <div className="mt-1.5 flex flex-wrap items-end gap-x-5 gap-y-1">
@@ -463,7 +463,7 @@ export default async function GroupPage({ params }: { params: Promise<{ id: stri
               </div>
             </div>
           </div>
-          <p className="mt-2 text-[11px] text-slate-500">
+          <p className="mt-2 text-xs text-slate-500">
             Points land when a contest ends — the season champion banks theirs after
             the final round.
           </p>
@@ -490,7 +490,7 @@ export default async function GroupPage({ params }: { params: Promise<{ id: stri
                 <div className="rounded-2xl border border-red-200 bg-red-50 px-4 py-2.5 shadow-sm transition hover:border-red-400">
                   <div className="flex items-center justify-between gap-2">
                     <p className={tileTitleClass}>{b.title}</p>
-                    <span className="shrink-0 text-[11px] font-semibold text-red-600">
+                    <span className="shrink-0 text-xs font-semibold text-red-600">
                       {b.days}d overdue
                     </span>
                   </div>
@@ -533,10 +533,10 @@ export default async function GroupPage({ params }: { params: Promise<{ id: stri
               <Link key={s.id} href={`/groups/${id}/pickem/season/${s.id}`} className="block">
                 <div className="rounded-2xl border border-slate-900 bg-slate-900 px-4 py-3.5 shadow-sm text-white transition hover:border-slate-700">
                   <div className="flex items-center justify-between gap-2">
-                    <p className="font-display text-base font-semibold uppercase tracking-wide">
+                    <p className="font-display text-base font-semibold">
                       {s.name}
                     </p>
-                    <span className="inline-block shrink-0 rounded-full bg-white px-2 py-0.5 text-[11px] font-bold uppercase tracking-wider text-slate-900">
+                    <span className="inline-block shrink-0 rounded-full bg-white px-2 py-0.5 text-xs font-bold text-slate-900">
                       {s.focusRoundNo
                         ? `Round ${s.focusRoundNo} of ${s.roundsTotal}`
                         : `${s.roundsTotal} rounds`}
@@ -560,8 +560,8 @@ export default async function GroupPage({ params }: { params: Promise<{ id: stri
                       <p className={tileTitleClass}>{p.name}</p>
                       <span
                         className={`${chipClass} ${
-                          locked ? "bg-slate-100 text-slate-500" : "bg-blue-100 text-blue-800"
-                        }`}
+                          locked ? "bg-slate-100 text-slate-500": "bg-blue-100 text-blue-800"
+                          }`}
                       >
                         {locked ? "locked" : "open"}
                       </span>
@@ -587,8 +587,8 @@ export default async function GroupPage({ params }: { params: Promise<{ id: stri
                         </span>
                         <span
                           className={`${chipClass} ${
-                            locked ? "bg-slate-100 text-slate-500" : "bg-blue-100 text-blue-800"
-                          }`}
+                            locked ? "bg-slate-100 text-slate-500": "bg-blue-100 text-blue-800"
+                            }`}
                         >
                           {locked ? "locked" : "open"}
                         </span>
@@ -688,8 +688,8 @@ export default async function GroupPage({ params }: { params: Promise<{ id: stri
                         </span>
                         <span
                           className={`${chipClass} ${
-                            closed ? "bg-slate-100 text-slate-500" : "bg-blue-100 text-blue-800"
-                          }`}
+                            closed ? "bg-slate-100 text-slate-500": "bg-blue-100 text-blue-800"
+                            }`}
                         >
                           {closed ? "closed" : "open"}
                         </span>
@@ -755,7 +755,7 @@ export default async function GroupPage({ params }: { params: Promise<{ id: stri
       <div>
         <GroupSectionTitle>Leaderboard — lifetime points</GroupSectionTitle>
         <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-          <div className="flex items-center gap-1.5 border-b border-slate-100 px-3 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+          <div className="flex items-center gap-1.5 border-b border-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-500">
             <span className="min-w-0 flex-1">Plr</span>
             <span className="w-8 text-right">Pts</span>
             <span className="w-9 text-right">Wins</span>
@@ -767,18 +767,18 @@ export default async function GroupPage({ params }: { params: Promise<{ id: stri
               return (
                 <div
                   key={m.user_id}
-                  className={`flex items-center gap-1.5 px-3 py-1.5 ${m.user_id === user.id ? "bg-orange-50" : ""}`}
+                  className={`flex items-center gap-1.5 px-3 py-1.5 ${m.user_id === user.id ? "bg-slate-100": ""}`}
                 >
                   <p className="flex min-w-0 flex-1 items-center gap-1.5">
                     <Avatar name={m.name} animal={avatars.get(m.user_id)} size={24} />
                     <span className="min-w-0 truncate text-[13px] font-medium">{m.name}</span>
                     {m.user_id === user.id && (
-                      <span className="shrink-0 rounded bg-orange-100 px-1 py-px text-[10px] font-bold uppercase tracking-wide text-accent">
+                      <span className="shrink-0 rounded bg-orange-100 px-1 py-px text-xs font-bold text-accent">
                         You
                       </span>
                     )}
                     {m.role === "admin" && m.user_id !== user.id && (
-                      <span className="shrink-0 rounded bg-slate-100 px-1 py-px text-[10px] font-bold uppercase tracking-wide text-slate-500">
+                      <span className="shrink-0 rounded bg-slate-100 px-1 py-px text-xs font-bold text-slate-500">
                         Admin
                       </span>
                     )}
@@ -800,7 +800,7 @@ export default async function GroupPage({ params }: { params: Promise<{ id: stri
                     {m.wins}
                   </span>
                   <span
-                    className={`w-8 text-right text-[13px] tabular-nums ${r != null ? "" : "text-slate-500"}`}
+                    className={`w-8 text-right text-[13px] tabular-nums ${r != null ? "": "text-slate-500"}`}
                   >
                     {r ?? "NR"}
                   </span>
@@ -922,7 +922,7 @@ function PendingBetRow({
     <div className="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 shadow-sm">
       <Link
         href={`/groups/${groupId}/bets/${bet.id}`}
-        className="font-display text-[15px] font-semibold uppercase tracking-wide hover:underline"
+        className="font-display text-[15px] font-semibold hover:underline"
       >
         {bet.title}
       </Link>
@@ -935,7 +935,7 @@ function PendingBetRow({
             <SubmitButton>Accept</SubmitButton>
           </form>
           <form action={decline}>
-            <button className="rounded-full border border-slate-300 bg-white px-5 py-2 text-sm font-semibold text-slate-600 hover:border-slate-400">
+            <button className="rounded-md border border-slate-300 bg-white px-5 py-2 text-sm font-semibold text-slate-600 hover:border-slate-400">
               Decline
             </button>
           </form>

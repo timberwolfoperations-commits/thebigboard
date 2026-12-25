@@ -23,7 +23,7 @@ export function ogCard({ title, subtitle }: { title: string; subtitle: string })
         display: "flex",
         flexDirection: "column",
         justifyContent: "space-between",
-        backgroundColor: "#0f172a",
+        backgroundColor: "#16215c",
         color: "#ffffff",
         padding: "60px 72px",
         fontFamily: "sans-serif",
@@ -38,7 +38,7 @@ export function ogCard({ title, subtitle }: { title: string; subtitle: string })
             width: 56,
             height: 56,
             backgroundColor: "#ffffff",
-            color: "#0f172a",
+            color: "#16215c",
             fontSize: 36,
             fontWeight: 800,
           }}
@@ -61,13 +61,13 @@ export function ogCard({ title, subtitle }: { title: string; subtitle: string })
         >
           {title}
         </div>
-        <div style={{ marginTop: 20, fontSize: 30, color: "#94a3b8" }}>
+        <div style={{ marginTop: 20, fontSize: 30, color: "#d6dcea" }}>
           {subtitle}
         </div>
       </div>
       <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-        <div style={{ width: 48, height: 6, backgroundColor: "#ea580c" }} />
-        <div style={{ fontSize: 22, color: "#64748b", letterSpacing: 2 }}>
+        <div style={{ width: 48, height: 6, backgroundColor: "#ffd23f" }} />
+        <div style={{ fontSize: 22, color: "#97a3c4", letterSpacing: 2 }}>
           FRIENDLY BETS, SETTLED PROPERLY
         </div>
       </div>

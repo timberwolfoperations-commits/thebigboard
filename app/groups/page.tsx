@@ -35,7 +35,7 @@ export default async function GroupsPage() {
     return (
       <div className="space-y-8">
         <div>
-          <h1 className="font-display text-4xl font-bold uppercase leading-none tracking-wide">
+          <h1 className="font-display text-4xl font-bold leading-none">
             Groups
           </h1>
           <p className="mt-2 text-sm text-slate-500">

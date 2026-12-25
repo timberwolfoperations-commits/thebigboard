@@ -57,8 +57,8 @@ export default async function NewSurvivorPage({
 
   return (
     <div className="space-y-6">
-      <Link href={`/groups/${id}`} className="text-sm text-slate-500 underline-offset-4 hover:underline">
-        ← Back to group
+      <Link href={`/new?group=${id}`} className="inline-block text-[15px] font-semibold text-slate-600 underline-offset-4 hover:underline">
+        ← Start something else
       </Link>
       <div>
         <SectionTitle>New survivor pool</SectionTitle>
@@ -93,7 +93,7 @@ export default async function NewSurvivorPage({
                 <input
                   type="checkbox"
                   name="is_public"
-                  className="mt-0.5 h-4 w-4 shrink-0 accent-[#c2410c]"
+                  className="mt-0.5 h-4 w-4 shrink-0 accent-[#d3163a]"
                 />
                 <span>
                   <span className="font-medium">Open pool — anyone signed in can join</span>

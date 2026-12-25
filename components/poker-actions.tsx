@@ -33,7 +33,7 @@ function fmtClock(iso: string): string {
 }
 
 const btnBase =
-  "flex-1 rounded-[10px] border px-1 py-3 font-display text-lg font-semibold uppercase tracking-wide transition disabled:cursor-not-allowed disabled:opacity-40";
+  "flex-1 rounded-[10px] border px-1 py-3 font-display text-lg font-semibold transition disabled:cursor-not-allowed disabled:opacity-40";
 
 export default function PokerActions({ model }: { model: PokerActionModel }) {
   const router = useRouter();
@@ -132,7 +132,7 @@ export default function PokerActions({ model }: { model: PokerActionModel }) {
                 type="button"
                 disabled={pending}
                 onClick={() => go({ type: "raise", to: model.minRaiseTo })}
-                className="flex-1 rounded-[10px] border border-dashed border-[#cfc8ba] bg-[#faf9f7] px-1 py-2 text-center text-xs text-slate-500 transition hover:border-slate-400 disabled:opacity-40"
+                className="flex-1 rounded-[10px] border border-dashed border-[#cfc8ba] bg-[#ffffff] px-1 py-2 text-center text-xs text-slate-500 transition hover:border-slate-400 disabled:opacity-40"
               >
                 Min raise
                 <span className="block font-display text-base font-semibold text-slate-900">
@@ -145,7 +145,7 @@ export default function PokerActions({ model }: { model: PokerActionModel }) {
                 type="button"
                 disabled={pending}
                 onClick={() => go({ type: "raise", to: model.potRaiseTo! })}
-                className="flex-1 rounded-[10px] border border-dashed border-[#cfc8ba] bg-[#faf9f7] px-1 py-2 text-center text-xs text-slate-500 transition hover:border-slate-400 disabled:opacity-40"
+                className="flex-1 rounded-[10px] border border-dashed border-[#cfc8ba] bg-[#ffffff] px-1 py-2 text-center text-xs text-slate-500 transition hover:border-slate-400 disabled:opacity-40"
               >
                 Pot
                 <span className="block font-display text-base font-semibold text-slate-900">
@@ -157,7 +157,7 @@ export default function PokerActions({ model }: { model: PokerActionModel }) {
               type="button"
               disabled={pending}
               onClick={() => go({ type: "allin" })}
-              className="flex-1 rounded-[10px] border border-dashed border-[#cfc8ba] bg-[#faf9f7] px-1 py-2 text-center text-xs text-slate-500 transition hover:border-slate-400 disabled:opacity-40"
+              className="flex-1 rounded-[10px] border border-dashed border-[#cfc8ba] bg-[#ffffff] px-1 py-2 text-center text-xs text-slate-500 transition hover:border-slate-400 disabled:opacity-40"
             >
               All-in
               <span className="block font-display text-base font-semibold text-slate-900">
@@ -202,7 +202,7 @@ export default function PokerActions({ model }: { model: PokerActionModel }) {
                 type="button"
                 disabled={pending}
                 onClick={() => go({ type: "raise", to: clampRaise(raiseTo) })}
-                className="rounded-[10px] border border-accent bg-accent px-4 font-display text-lg font-semibold uppercase tracking-wide text-white transition hover:opacity-90 disabled:opacity-40"
+                className="rounded-[10px] border border-accent bg-accent px-4 font-display text-lg font-semibold text-white transition hover:opacity-90 disabled:opacity-40"
               >
                 Raise
               </button>

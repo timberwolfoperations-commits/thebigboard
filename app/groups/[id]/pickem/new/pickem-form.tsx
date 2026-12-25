@@ -217,7 +217,7 @@ export default function PickemForm({
                     name="game_ids"
                     value={g.id}
                     defaultChecked={g.defaultChecked}
-                    className="h-4 w-4 accent-[#c2410c]"
+                    className="h-4 w-4 accent-[#d3163a]"
                   />
                   <span className="font-medium">{g.label}</span>
                   {ats && g.line && (
@@ -259,7 +259,7 @@ export default function PickemForm({
               name="use_spread"
               checked={useSpread ?? isCollege}
               onChange={(e) => setUseSpread(e.target.checked)}
-              className="mt-0.5 h-4 w-4 shrink-0 accent-[#c2410c]"
+              className="mt-0.5 h-4 w-4 shrink-0 accent-[#d3163a]"
             />
             <span>
               <span className="font-medium">Against the spread</span>
@@ -276,7 +276,7 @@ export default function PickemForm({
           <input
             type="checkbox"
             name="is_public"
-            className="mt-0.5 h-4 w-4 shrink-0 accent-[#c2410c]"
+            className="mt-0.5 h-4 w-4 shrink-0 accent-[#d3163a]"
           />
           <span>
             <span className="font-medium">Open pool — anyone signed in can join</span>

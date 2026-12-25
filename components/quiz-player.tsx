@@ -135,7 +135,7 @@ export default function QuizPlayer({
           type="button"
           onClick={start}
           disabled={phase === "loading"}
-          className="mt-4 w-full rounded-full bg-[#c2410c] px-5 py-3 text-base font-semibold text-white transition hover:bg-[#a8380a] disabled:cursor-not-allowed disabled:opacity-40"
+          className="mt-4 w-full rounded-md bg-[#d3163a] px-5 py-3 text-base font-semibold text-white transition hover:bg-[#a80f2c] disabled:cursor-not-allowed disabled:opacity-40"
         >
           {phase === "loading" ? "Loading…" : alreadyStarted ? "Keep playing" : "Take the hot seat"}
         </button>
@@ -151,13 +151,13 @@ export default function QuizPlayer({
           <button
             type="button"
             onClick={start}
-            className="rounded-full bg-slate-900 px-5 py-2.5 text-sm font-semibold text-white hover:bg-slate-700"
+            className="rounded-md bg-slate-900 px-5 py-2.5 text-sm font-semibold text-white hover:bg-slate-700"
           >
             Try again
           </button>
           <Link
             href={boardHref}
-            className="rounded-full border border-slate-300 px-5 py-2.5 text-sm font-semibold text-slate-600 hover:bg-slate-100"
+            className="rounded-md border border-slate-300 px-5 py-2.5 text-sm font-semibold text-slate-600 hover:bg-slate-100"
           >
             Back to the board
           </Link>
@@ -169,7 +169,7 @@ export default function QuizPlayer({
   if (phase === "done" && summary) {
     return (
       <Card className="text-center">
-        <p className="font-display text-lg font-semibold uppercase tracking-wide text-slate-500">
+        <p className="font-display text-lg font-semibold text-slate-500">
           Run complete
         </p>
         <p className="mt-2 font-display text-5xl font-bold tabular-nums leading-none">
@@ -181,7 +181,7 @@ export default function QuizPlayer({
         </p>
         <Link
           href={boardHref}
-          className="mt-4 inline-block rounded-full bg-slate-900 px-5 py-2.5 text-sm font-semibold text-white hover:bg-slate-700"
+          className="mt-4 inline-block rounded-md bg-slate-900 px-5 py-2.5 text-sm font-semibold text-white hover:bg-slate-700"
         >
           See the board
         </Link>
@@ -199,20 +199,20 @@ export default function QuizPlayer({
   return (
     <Card>
       <div className="flex items-baseline justify-between gap-2">
-        <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+        <p className="text-xs font-semibold text-slate-500">
           Question {question.idx + 1} of {question.total}
         </p>
         <p
           className={`font-display text-2xl font-bold tabular-nums leading-none ${
-            secondsLeft <= 5 && !inFeedback ? "text-[#c2410c]" : "text-slate-700"
-          }`}
+            secondsLeft <= 5 && !inFeedback ? "text-[#d3163a]": "text-slate-700"
+            }`}
         >
           {inFeedback ? "" : `${secondsLeft}s`}
         </p>
       </div>
       <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-slate-100">
         <div
-          className="h-full rounded-full bg-[#c2410c]"
+          className="h-full rounded-full bg-[#d3163a]"
           style={{ width: inFeedback ? "0%" : `${pct}%` }}
         />
       </div>
@@ -224,8 +224,8 @@ export default function QuizPlayer({
       {inFeedback && feedback && (
         <p
           className={`mt-3 text-sm font-semibold ${
-            feedback.correct ? "text-emerald-700" : "text-red-700"
-          }`}
+            feedback.correct ? "text-emerald-700": "text-red-700"
+            }`}
         >
           {feedback.correct
             ? "Correct."

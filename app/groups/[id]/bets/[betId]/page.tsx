@@ -84,13 +84,13 @@ export default async function BetPage({
 
   return (
     <div className="space-y-6">
-      <Link href={`/groups/${id}`} className="text-sm text-slate-500 underline-offset-4 hover:underline">
-        ← Back to group
+      <Link href="/dashboard" className="inline-block text-[15px] font-semibold text-slate-600 underline-offset-4 hover:underline">
+        ← The board
       </Link>
 
       <Card>
         <div className="flex items-start justify-between gap-3">
-          <h1 className="font-display text-3xl font-bold uppercase leading-none tracking-wide">{detail.title}</h1>
+          <h1 className="font-display text-3xl font-bold leading-none">{detail.title}</h1>
           <StatusBadge status={detail.status} />
         </div>
         {detail.description && <p className="mt-2 text-sm text-slate-600">{detail.description}</p>}
@@ -150,7 +150,7 @@ export default async function BetPage({
                   </span>
                 )}
                 {detail.status === "settled" && detail.proposed_winner_id === p.user_id && (
-                  <span className="font-display text-sm font-bold uppercase tracking-wider text-accent">Winner</span>
+                  <span className="font-display text-sm font-bold text-accent">Winner</span>
                 )}
               </div>
             ))}
@@ -223,7 +223,7 @@ export default async function BetPage({
                   <SubmitButton>Accept the bet</SubmitButton>
                 </form>
                 <form action={decline}>
-                  <button className="rounded-full border border-slate-300 bg-white px-5 py-2.5 text-sm font-semibold text-slate-600 hover:border-slate-400">
+                  <button className="rounded-md border border-slate-300 bg-white px-5 py-2.5 text-sm font-semibold text-slate-600 hover:border-slate-400">
                     Decline
                   </button>
                 </form>
@@ -303,8 +303,8 @@ export default async function BetPage({
       )}
 
       {detail.status === "settled" && winnerName && (
-        <Card className="border-accent/40 bg-orange-50">
-          <p className="font-display text-2xl font-bold uppercase leading-none tracking-wide">
+        <Card className="border-accent/40 bg-slate-100">
+          <p className="font-display text-2xl font-bold leading-none">
             {winnerName} <span className="text-accent">takes {detail.points} pts</span>
           </p>
           <div className="mt-3">
@@ -338,7 +338,7 @@ export default async function BetPage({
             <form action={voidBet}>
               <ConfirmButton
                 message="Void this bet? Nobody gets the points, and it can't be undone."
-                className="rounded-full border border-red-300 px-4 py-2 text-sm font-semibold text-red-700 transition hover:bg-red-50 disabled:opacity-60"
+                className="rounded-md border border-red-300 px-4 py-2 text-sm font-semibold text-red-700 transition hover:bg-red-50 disabled:opacity-60"
               >
                 Void bet
               </ConfirmButton>

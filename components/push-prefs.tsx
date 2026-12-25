@@ -42,13 +42,13 @@ function CategorySwitch({
         disabled={disabled}
         onClick={onToggle}
         className={`relative h-7 w-12 shrink-0 rounded-full transition-colors disabled:opacity-50 ${
-          on ? "bg-slate-900" : "bg-slate-300"
-        }`}
+          on ? "bg-slate-900": "bg-slate-300"
+          }`}
       >
         <span
           className={`absolute top-0.5 h-6 w-6 rounded-full bg-white shadow transition-all ${
-            on ? "left-[1.375rem]" : "left-0.5"
-          }`}
+            on ? "left-[1.375rem]": "left-0.5"
+            }`}
         />
       </button>
     </div>

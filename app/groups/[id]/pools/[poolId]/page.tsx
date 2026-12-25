@@ -31,7 +31,7 @@ import PoolEntryPicker from "@/components/pool-entry-picker";
 // changing the shared component.
 function PoolSectionTitle({ children }: { children: ReactNode }) {
   return (
-    <h2 className="mb-2 font-display text-lg font-semibold uppercase tracking-wider text-slate-900">
+    <h2 className="mb-2 font-display text-lg font-semibold text-slate-900">
       {children}
     </h2>
   );
@@ -156,10 +156,10 @@ export default async function PoolPage({
             >
               ← {group?.name ?? "Group"}
             </Link>
-            <h1 className="mt-1.5 font-display text-4xl font-bold uppercase leading-none tracking-wide">
+            <h1 className="mt-1.5 font-display text-4xl font-bold leading-none">
               {pool.name}
             </h1>
-            <p className="mt-1.5 text-xs font-semibold uppercase tracking-wider text-slate-500">
+            <p className="mt-1.5 text-xs font-semibold text-slate-500">
               ${pool.budget} cap · {pool.roster_size} players · {count ?? 0}{" "}
               {count === 1 ? "entry" : "entries"} ·{" "}
               {locked ? (
@@ -372,10 +372,10 @@ export default async function PoolPage({
         >
           ← {group?.name ?? "Group"}
         </Link>
-        <h1 className="mt-1.5 font-display text-4xl font-bold uppercase leading-none tracking-wide">
+        <h1 className="mt-1.5 font-display text-4xl font-bold leading-none">
           {pool.name}
         </h1>
-        <p className="mt-1.5 text-xs font-semibold uppercase tracking-wider text-slate-500">
+        <p className="mt-1.5 text-xs font-semibold text-slate-500">
           ${pool.budget} cap · {pool.roster_size} players · {entryList.length}{" "}
           {entryList.length === 1 ? "entry" : "entries"} ·{" "}
           {locked ? (
@@ -404,7 +404,7 @@ export default async function PoolPage({
           total is the one billboard element on the page — everything
           below it runs dense; this goes big like Poolr's season home. */}
       <div className="rounded-2xl border border-slate-900 bg-slate-900 px-4 py-4 text-white shadow-sm">
-        <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+        <p className="text-xs font-semibold text-slate-400">
           Your points
         </p>
         {myBoardEntry ? (
@@ -443,11 +443,11 @@ export default async function PoolPage({
               <PoolSectionTitle>Your picks</PoolSectionTitle>
               <div className="rounded-2xl border border-slate-200 bg-white px-4 py-3.5 shadow-sm">
                 <div className="flex items-center justify-between gap-2">
-                  <p className="font-display text-base font-semibold uppercase tracking-wide">
+                  <p className="font-display text-base font-semibold">
                     Your lineup
                   </p>
                   <span
-                    className={`inline-block shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold ${statusChip(poolStatus)}`}
+                    className={`inline-block shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold ${statusChip(poolStatus)}`}
                   >
                     {poolStatus}
                   </span>
@@ -504,7 +504,7 @@ export default async function PoolPage({
             </Card>
           ) : (
             <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-              <div className="flex items-center gap-1.5 border-b border-slate-100 px-3 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+              <div className="flex items-center gap-1.5 border-b border-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-500">
                 <span className="min-w-0 flex-1">Plr</span>
                 <span className="w-12 text-right">Pts</span>
                 <span className="w-8 text-right">GB</span>
@@ -515,7 +515,7 @@ export default async function PoolPage({
                   return (
                     <div
                       key={e.id}
-                      className={`px-3 py-1.5 ${e.user_id === user.id ? "bg-orange-50" : ""}`}
+                      className={`px-3 py-1.5 ${e.user_id === user.id ? "bg-slate-100": ""}`}
                     >
                       <div className="flex items-center gap-1.5">
                         <p className="flex min-w-0 flex-1 items-center gap-1.5">
@@ -528,7 +528,7 @@ export default async function PoolPage({
                             {e.profiles?.display_name ?? "Player"}
                           </span>
                           {e.user_id === user.id && (
-                            <span className="shrink-0 rounded bg-orange-100 px-1 py-px text-[10px] font-bold uppercase tracking-wide text-accent">
+                            <span className="shrink-0 rounded bg-orange-100 px-1 py-px text-xs font-bold text-accent">
                               You
                             </span>
                           )}
@@ -555,7 +555,7 @@ export default async function PoolPage({
                         </p>
                       )}
                       {hasModifiers && !e.picksHidden && e.bonusTotal > 0 && (
-                        <p className="mt-0.5 pl-8 text-[11px] text-slate-500">
+                        <p className="mt-0.5 pl-8 text-xs text-slate-500">
                           Base {e.baseTotal} · bonuses +{e.bonusTotal}
                         </p>
                       )}
@@ -589,7 +589,7 @@ export default async function PoolPage({
               ))}
             </div>
           </div>
-          <p className="mt-1 text-[11px] text-slate-500">
+          <p className="mt-1 text-xs text-slate-500">
             Most points from that game&rsquo;s slot. Co-winners tie — crowns are
             board-only, no lifetime points.
           </p>
@@ -608,7 +608,7 @@ export default async function PoolPage({
         <div>
           <PoolSectionTitle>Player scoring</PoolSectionTitle>
           <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-            <div className="flex items-center gap-1.5 border-b border-slate-100 px-3 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+            <div className="flex items-center gap-1.5 border-b border-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-500">
               <span className="min-w-0 flex-1">Player</span>
               <span className="w-8 text-right">Gm</span>
               <span className="w-12 text-right">Pts</span>
@@ -640,7 +640,7 @@ export default async function PoolPage({
               })}
             </div>
           </div>
-          <p className="mt-1 text-[11px] text-slate-500">
+          <p className="mt-1 text-xs text-slate-500">
             Base points from the pool&rsquo;s scoring formula. Modifier bonuses
             live on the leaderboard, not here.
           </p>

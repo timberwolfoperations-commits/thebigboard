@@ -41,11 +41,11 @@ export default function GroupMemberRoleButton({
         type="button"
         disabled={pending}
         onClick={() => go(role === "admin" ? "member" : "admin")}
-        className="text-[10px] font-bold uppercase tracking-wide text-slate-500 underline underline-offset-2 hover:text-slate-600 disabled:opacity-40"
+        className="text-xs font-bold text-slate-500 underline underline-offset-2 hover:text-slate-600 disabled:opacity-40"
       >
         {pending ? "Saving…" : role === "admin" ? "Remove admin" : "Make admin"}
       </button>
-      {error && <span className="ml-1 text-[10px] text-red-600">{error}</span>}
+      {error && <span className="ml-1 text-xs text-red-600">{error}</span>}
     </span>
   );
 }

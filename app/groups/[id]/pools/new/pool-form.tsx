@@ -73,9 +73,9 @@ export default function PoolForm({
                 onClick={() => applyPreset(key)}
                 className={`rounded-xl border px-3 py-2.5 text-sm font-semibold transition ${
                   preset === key
-                    ? "border-[#c2410c] bg-[#c2410c] text-white"
-                    : "border-slate-300 bg-white text-slate-700 hover:border-slate-400"
-                }`}
+                  ? "border-[#d3163a] bg-[#d3163a] text-white"
+                  : "border-slate-300 bg-white text-slate-700 hover:border-slate-400"
+                  }`}
               >
                 {p.label}
               </button>
@@ -165,7 +165,7 @@ export default function PoolForm({
                     name="game_ids"
                     value={g.id}
                     defaultChecked={g.defaultChecked}
-                    className="h-4 w-4 accent-[#c2410c]"
+                    className="h-4 w-4 accent-[#d3163a]"
                   />
                   <span className="font-medium">{g.label}</span>
                   <span className="text-xs text-slate-500">{fmtKickoff(g.starts_at)} ET</span>
@@ -195,7 +195,7 @@ export default function PoolForm({
                     name="game_ids"
                     value={g.id}
                     defaultChecked={g.defaultChecked}
-                    className="h-4 w-4 accent-[#c2410c]"
+                    className="h-4 w-4 accent-[#d3163a]"
                   />
                   <span className="font-medium">{g.label}</span>
                   <span className="text-xs text-slate-500">{fmtKickoff(g.starts_at)} ET</span>

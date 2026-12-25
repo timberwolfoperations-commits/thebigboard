@@ -34,8 +34,8 @@ export default async function NewBetPage({ params }: { params: Promise<{ id: str
 
   return (
     <div className="space-y-6">
-      <Link href={`/groups/${id}`} className="text-sm text-slate-500 underline-offset-4 hover:underline">
-        ← Back to group
+      <Link href={`/new?group=${id}`} className="inline-block text-[15px] font-semibold text-slate-600 underline-offset-4 hover:underline">
+        ← Start something else
       </Link>
 
       <Card>

@@ -50,8 +50,8 @@ export function PokerCard({
   return (
     <div
       className={`flex flex-col items-center justify-center border border-[#d8d3c8] bg-white shadow-[0_2px_6px_rgba(20,20,20,0.06)] ${s.tile} ${
-        isRed(card) ? "text-[#a83a2a]" : "text-slate-900"
-      }`}
+        isRed(card) ? "text-[#a83a2a]": "text-slate-900"
+        }`}
     >
       <span className={`font-display font-bold leading-none ${s.rank}`}>
         {rankLabel(card.rank)}
@@ -77,7 +77,7 @@ export function CardBack({
         B
       </span>
       {label && (
-        <span className="mt-0.5 text-[9px] font-semibold uppercase tracking-[0.2em] text-[#b6b0a2]">
+        <span className="mt-0.5 text-[9px] font-semibold text-[#b6b0a2]">
           {label}
         </span>
       )}

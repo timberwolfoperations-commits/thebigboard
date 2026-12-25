@@ -42,11 +42,11 @@ export default function ShareButton({
       type="button"
       onClick={share}
       aria-live="polite"
-      className={`shrink-0 rounded-full px-5 py-2.5 text-sm font-semibold transition ${
+      className={`shrink-0 rounded-md px-5 py-2.5 text-sm font-semibold transition ${
         quiet
-          ? "border border-slate-300 bg-white text-slate-700 hover:border-slate-500"
-          : "bg-accent text-white hover:bg-accent-deep"
-      }`}
+        ? "border border-slate-300 bg-white text-slate-700 hover:border-slate-500"
+        : "bg-accent text-white hover:bg-accent-deep"
+        }`}
     >
       {state === "copied" ? "Copied. Paste it in the chat" : state === "failed" ? "Couldn't copy" : label}
     </button>

@@ -1,16 +1,54 @@
 @import "tailwindcss";
 
-@theme inline {
-  --font-display: var(--font-barlow);
-}
+/* The Big Board look: a draft board. White wall, navy marker, and one
+   sticker colour per group chat (lib/group-colors.ts). Everything else
+   stays quiet so the stickers do the talking.
 
+   The slate scale is re-pointed at navy here, so every existing
+   text-slate-* / border-slate-* class in the app follows along. */
 @theme {
-  --color-accent: #c2410c;
-  --color-accent-deep: #7c2d12;
+  --font-sans: var(--font-archivo), system-ui, sans-serif;
+  --font-display: var(--font-archivo), system-ui, sans-serif;
+
+  --color-slate-50: #f4f6fb;
+  --color-slate-100: #e9edf6;
+  --color-slate-200: #d6dcea;
+  --color-slate-300: #b4bed6;
+  --color-slate-400: #97a3c4;
+  --color-slate-500: #57648c;
+  --color-slate-600: #435079;
+  --color-slate-700: #2f3b68;
+  --color-slate-800: #22306b;
+  --color-slate-900: #16215c;
+
+  --color-accent: #d3163a;
+  --color-accent-deep: #a80f2c;
+
+  --radius-xl: 0.375rem;
+  --radius-2xl: 0.375rem;
+  --shadow-sm: none;
 }
 
 body {
-  background-color: #faf9f7;
-  color: #0f172a;
+  background-color: #ffffff;
+  color: var(--color-slate-900);
   -webkit-font-smoothing: antialiased;
+}
+
+/* Headlines: the same typeface, wider and heavier. */
+.font-display {
+  font-stretch: 112%;
+  letter-spacing: -0.01em;
+}
+
+:focus-visible {
+  outline: 3px solid #2f6bff;
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+    transition: none !important;
+  }
 }

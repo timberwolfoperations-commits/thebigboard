@@ -11,7 +11,7 @@ export default function OpenPoolCard({ pool }: { pool: OpenPoolCardData }) {
       <div className="flex items-center justify-between gap-3">
         <div className="min-w-0">
           <div className="flex items-center gap-2">
-            <p className="truncate font-display text-lg font-semibold uppercase tracking-wide">
+            <p className="truncate font-display text-lg font-semibold">
               {pool.name}
             </p>
             {pool.format === "survivor" ? (
@@ -39,7 +39,7 @@ export default function OpenPoolCard({ pool }: { pool: OpenPoolCardData }) {
         <form action={join} className="shrink-0">
           <button
             type="submit"
-            className="rounded-full bg-orange-700 px-4 py-1.5 text-sm font-semibold text-white hover:bg-orange-800"
+            className="rounded-md bg-accent px-4 py-1.5 text-sm font-semibold text-white hover:bg-accent-deep"
           >
             Join
           </button>

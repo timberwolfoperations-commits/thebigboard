@@ -8,8 +8,8 @@ import { loadHostNames, loadMyGuestPoolIds, loadOpenPoolDiscovery } from "@/lib/
 import { createServiceClient } from "@/lib/supabase/service";
 import { listMyPokerTurns } from "@/lib/poker/server";
 import { loadFinishedPoolIds } from "@/lib/finished-pools";
-import { Card, SectionTitle } from "@/components/ui";
-import HappeningPoolCard from "@/components/happening-pool-card";
+import HomeBoard, { type Move, type Row } from "@/components/home-board";
+import { colorOf, groupColors } from "@/lib/group-colors";
 import SetupBanner from "@/components/setup-banner";
 import OpenPoolCard from "@/components/open-pool-card";
 
@@ -86,28 +86,6 @@ function lockLabel(iso: string) {
   return `Locks ${d.toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: ET })} ET`;
 }
 
-function variantPill(kind: string, variant?: string) {
-  if (variant === "over_under") {
-    return (
-      <span className="inline-block rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-semibold text-emerald-800">
-        over/under
-      </span>
-    );
-  }
-  if (kind === "pickem") {
-    return (
-      <span className="inline-block rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-semibold text-emerald-800">
-        pick&rsquo;em
-      </span>
-    );
-  }
-  return (
-    <span className="inline-block rounded-full bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-600">
-      roster
-    </span>
-  );
-}
-
 export default async function Dashboard({
   searchParams,
 }: {
@@ -133,8 +111,8 @@ export default async function Dashboard({
     .filter((g) => g.id);
   const groupIds = groups.map((g) => g.id);
   const groupName = new Map(groups.map((g) => [g.id, g.name]));
-  const visibleGroupIds =
-    groupFilter && groupIds.includes(groupFilter) ? [groupFilter] : groupIds;
+  // Always load every chat: the filter on the board narrows it in place.
+  const visibleGroupIds = groupIds;
 
   // ---- open pools (discovery + my guest seats) ------------------------------
   // Unjoined public pools surface ONLY as discovery cards further down —
@@ -143,9 +121,7 @@ export default async function Dashboard({
   // (needs-action, happening, settled) treats them exactly like member
   // pools.
   const openPoolCards = await loadOpenPoolDiscovery(supabase, user.id, groupIds);
-  const myGuests = groupFilter
-    ? { pickem: new Set<string>(), survivor: new Set<string>() }
-    : await loadMyGuestPoolIds(supabase, user.id);
+  const myGuests = await loadMyGuestPoolIds(supabase, user.id);
 
   // ---- pools across visible groups -----------------------------------------
   // The three pool lists are independent (all keyed on the visible
@@ -309,7 +285,7 @@ export default async function Dashboard({
     openBetList.length
       ? supabase
           .from("bet_participants")
-          .select("bet_id, accepted")
+          .select("bet_id, user_id, accepted, approved")
           .in(
             "bet_id",
             openBetList.map((b: any) => b.id)
@@ -330,17 +306,16 @@ export default async function Dashboard({
   const pokerTurns = pokerTurnsRaw.filter((t) => visibleGroupIds.includes(t.groupId));
 
   // ---- action items ------------------------------------------------------------
-  type Action = { href: string; title: string; group: string; cta: string; detail: string };
-  const actions: Action[] = [];
+  const actions: Move[] = [];
   for (const t of pokerTurns.slice(0, 3)) {
     actions.push({
       href: `/groups/${t.groupId}/poker/${t.tableId}`,
       title: t.tableName,
-      group: groupName.get(t.groupId) ?? "",
+      groupId: t.groupId,
       cta: "Your move",
       detail: t.deadlineAt
-        ? `Hand ${t.handNo} · move by ${kickoffLabel(t.deadlineAt)}`
-        : `Hand ${t.handNo} · you're on the clock`,
+        ? `Hand ${t.handNo}, move by ${kickoffLabel(t.deadlineAt)}`
+        : `Hand ${t.handNo}, you're on the clock`,
     });
   }
   for (const p of liveRoster) {
@@ -348,7 +323,7 @@ export default async function Dashboard({
       actions.push({
         href: `/groups/${p.group_id}/pools/${p.id}`,
         title: p.name,
-        group: groupName.get(p.group_id) ?? "",
+      groupId: p.group_id,
         cta: "Enter pool",
         detail: lockLabel(p.lock_at),
       });
@@ -367,9 +342,9 @@ export default async function Dashboard({
       actions.push({
         href: `/groups/${p.group_id}/pickem/${p.id}`,
         title: p.name,
-        group: groupName.get(p.group_id) ?? "",
+      groupId: p.group_id,
         cta: picked > 0 ? "Finish picks" : "Make your picks",
-        detail: `${picked}/${total} picked · ${lockLabel(p.lock_at)}`,
+        detail: `${total > 1 && picked > 0 ? `${picked} of ${total} picked. ` : ""}${lockLabel(p.lock_at)}`,
       });
     }
   }
@@ -377,9 +352,25 @@ export default async function Dashboard({
     actions.push({
       href: `/groups/${b.group_id}/bets/${b.id}`,
       title: b.title,
-      group: groupName.get(b.group_id) ?? "",
+      groupId: b.group_id,
       cta: "Respond",
       detail: `${b.points} pts on the line`,
+    });
+  }
+  // Somebody called a winner and is waiting on this player to agree.
+  const needsMySignOff = new Set(
+    ((openParts ?? []) as any[])
+      .filter((p) => p.user_id === userId && !p.approved)
+      .map((p) => p.bet_id)
+  );
+  for (const b of openBetList) {
+    if (b.status !== "awaiting" || !needsMySignOff.has(b.id)) continue;
+    actions.push({
+      href: `/groups/${b.group_id}/bets/${b.id}`,
+      title: b.title,
+      groupId: b.group_id,
+      cta: "Sign off",
+      detail: "Somebody called a winner",
     });
   }
   for (const p of survivorList) {
@@ -391,9 +382,9 @@ export default async function Dashboard({
         actions.push({
           href: `/groups/${p.group_id}/survivor/${p.id}`,
           title: p.name,
-          group: groupName.get(p.group_id) ?? "",
+      groupId: p.group_id,
           cta: "Join survivor",
-          detail: `Starts Week ${p.start_week} · ${st.entries.length} in`,
+          detail: `Starts week ${p.start_week}, ${st.entries.length} in`,
         });
       }
       continue;
@@ -402,9 +393,9 @@ export default async function Dashboard({
       actions.push({
         href: `/groups/${p.group_id}/survivor/${p.id}`,
         title: p.name,
-        group: groupName.get(p.group_id) ?? "",
+      groupId: p.group_id,
         cta: "Make your pick",
-        detail: `Week ${st.currentWeek} survivor pick due · ${st.aliveCount} alive`,
+        detail: `Week ${st.currentWeek} pick due, ${st.aliveCount} alive`,
       });
     }
   }
@@ -597,267 +588,126 @@ export default async function Dashboard({
     ...settledPickem.map((p) => ({ ...p, kind: "pickem" as const })),
   ].sort((a, b) => new Date(b.lock_at).getTime() - new Date(a.lock_at).getTime());
 
+  const rowBase = (p: any) => ({
+    title: p.name as string,
+    groupId: p.group_id as string,
+    groupName: (groupName.get(p.group_id) as string) ?? "Open pool",
+  });
+  const poolHref = (p: any) =>
+    `/groups/${p.group_id}/${p.kind === "roster" ? "pools" : "pickem"}/${p.id}`;
+
+  // Games being played come first, then whatever locks soonest.
+  happening.sort((a, b) => {
+    const on = (p: any) => (isLocked(p) || startedPickem.has(p.id) ? 0 : 1);
+    return on(a) - on(b) || new Date(a.lock_at).getTime() - new Date(b.lock_at).getTime();
+  });
+  const liveRows: Row[] = [
+    ...happening.map((p: any): Row => {
+      const inFlight = isLocked(p) || startedPickem.has(p.id);
+      const st = standings.get(p.id);
+      const ld = inFlight ? liveData.get(p.id) : undefined;
+      return {
+        ...rowBase(p),
+        key: `${p.kind}-${p.id}`,
+        href: poolHref(p),
+        value: !inFlight
+          ? lockLabel(p.lock_at)
+          : st?.rank != null
+            ? `${ordinal(st.rank)} of ${st.count}`
+            : "Playing",
+        strong: inFlight && st?.rank != null,
+        note: inFlight && st?.points != null ? `${st.points} ${st.points === 1 ? "pt" : "pts"}` : undefined,
+        live: ld
+          ? {
+              games: ld.games,
+              picks: Object.fromEntries(ld.pickByGame),
+              syncedAgo: ld.syncedAgo,
+              finalCount: ld.finalCount,
+            }
+          : null,
+      };
+    }),
+    ...liveSurvivors.map((p): Row => {
+      const st = survivorStates.get(p.id)!;
+      const me = st.entries.find((e) => e.user_id === userId);
+      return {
+        ...rowBase(p),
+        key: `survivor-${p.id}`,
+        href: `/groups/${p.group_id}/survivor/${p.id}`,
+        value: st.entries.length === 0 ? `Starts week ${p.start_week}` : `${st.aliveCount} alive`,
+        strong: st.entries.length > 0,
+        note: me ? (me.alive ? "You're still in" : `You went out in week ${me.eliminated_week}`) : "Survivor",
+      };
+    }),
+    ...openBetList.map((b: any): Row => {
+      const waiting = betWaitingCount.get(b.id) ?? 0;
+      return {
+        key: `bet-${b.id}`,
+        href: `/groups/${b.group_id}/bets/${b.id}`,
+        title: b.title,
+        groupId: b.group_id,
+        groupName: groupName.get(b.group_id) ?? "",
+        value: `${b.points} pts`,
+        note:
+          b.status === "pending"
+            ? waiting > 0
+              ? `Bet, waiting on ${waiting}`
+              : "Bet, needs a taker"
+            : b.status === "awaiting"
+              ? "Bet, signing off"
+              : "Bet",
+      };
+    }),
+  ];
+
+  const finishedRows = finished.map((p: any): Row => {
+    const st = standings.get(p.id);
+    return {
+      ...rowBase(p),
+      key: `${p.kind}-${p.id}`,
+      href: poolHref(p),
+      value: p.created_by === userId ? (st ? "Crown a winner" : "Close it out") : "See the board",
+      note: !st
+        ? "Nobody entered"
+        : st.rank != null
+          ? `You finished ${ordinal(st.rank)} of ${st.count}`
+          : `${st.count} ${st.count === 1 ? "entry" : "entries"}`,
+    };
+  });
+
+  const settledRows = settled.map((p: any): Row => ({
+    ...rowBase(p),
+    key: `${p.kind}-${p.id}`,
+    href: poolHref(p),
+    value: p.scratched ? "Scratched" : p.winner_user_id === userId ? `You won ${p.winner_points}` : `${p.winner_points} pts`,
+    strong: p.winner_user_id === userId,
+  }));
+
+  const colors = groupColors([...groupIds].reverse());
+
   return (
-    <div className="space-y-8">
+    <div className="space-y-6">
       <SetupBanner />
-
-      {actions.length > 0 && (
-        <div className="rounded-2xl bg-slate-900 p-4 text-white">
-          <p className="font-display text-xl font-bold uppercase tracking-wide">
-            Needs your action
-          </p>
-          <div className="mt-3 space-y-2">
-            {actions.map((a) => (
-              <Link
-                key={a.href}
-                href={a.href}
-                className="flex items-center justify-between gap-3 rounded-xl bg-slate-800 px-4 py-3 hover:bg-slate-700"
-              >
-                <span className="min-w-0">
-                  <span className="block truncate text-sm font-bold">{a.title}</span>
-                  <span className="block text-xs text-slate-400">
-                    {a.group} · {a.detail}
-                  </span>
-                </span>
-                <span className="shrink-0 rounded-full bg-orange-700 px-4 py-1.5 text-sm font-semibold text-white">
-                  {a.cta}
-                </span>
-              </Link>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {openBetList.length > 0 && (
-        <div>
-          <SectionTitle>Open bets</SectionTitle>
-          <div className="space-y-2">
-            {openBetList.map((b: any) => {
-              const waiting = betWaitingCount.get(b.id) ?? 0;
-              return (
-                <Link key={b.id} href={`/groups/${b.group_id}/bets/${b.id}`} className="block">
-                  <Card className="transition hover:border-slate-400">
-                    <div className="flex items-center justify-between gap-2">
-                      <p className="truncate font-display text-lg font-semibold uppercase tracking-wide">
-                        {b.title}
-                      </p>
-                      <span className="shrink-0 rounded-full bg-slate-900 px-3 py-1 text-xs font-semibold text-white">
-                        {b.status === "pending" ? "Invites out" : b.status === "awaiting" ? "Settling" : "Live"}
-                      </span>
-                    </div>
-                    <p className="mt-1 text-sm text-slate-500">
-                      <span>{groupName.get(b.group_id)}</span>
-                      {" · "}
-                      {b.status === "pending" && waiting > 0 ? (
-                        <span>waiting on {waiting}</span>
-                      ) : (
-                        <span>{b.points} pts on the line</span>
-                      )}
-                    </p>
-                  </Card>
-                </Link>
-              );
-            })}
-          </div>
-        </div>
-      )}
-
-      {openPoolCards.length > 0 && (
-        <div>
-          <SectionTitle>Open pools</SectionTitle>
-          <div className="space-y-2">
-            {openPoolCards.map((p) => (
-              <OpenPoolCard key={`${p.type}-${p.id}`} pool={p} />
-            ))}
-          </div>
-        </div>
-      )}
-
-      <div>
-        <SectionTitle>Happening now</SectionTitle>
-        {happening.length === 0 && liveSurvivors.length === 0 ? (
-          <Card>
-            <p className="text-sm text-slate-500">No action on the board. Fix that.</p>
-          </Card>
-        ) : (
-          <div className="space-y-2">
-            {happening.map((p: any) => {
-              const locked = new Date(p.lock_at).getTime() <= now;
-              const inFlight = locked || startedPickem.has(p.id);
-              const st = standings.get(p.id);
-              const live = inFlight ? liveData.get(p.id) : undefined;
-              const href =
-                p.kind === "roster"
-                  ? `/groups/${p.group_id}/pools/${p.id}`
-                  : `/groups/${p.group_id}/pickem/${p.id}`;
-              return (
-                <HappeningPoolCard
-                  key={`${p.kind}-${p.id}`}
-                  poolKey={`${p.kind}-${p.id}`}
-                  header={
-                    <>
-                      <Link
-                        href={href}
-                        className="truncate font-display text-lg font-semibold uppercase tracking-wide hover:text-[#c2410c]"
-                      >
-                        {p.name}
-                      </Link>
-                      {variantPill(p.kind, p.variant)}
-                    </>
-                  }
-                  sub={
-                    <p className="text-sm text-slate-600">
-                      <span className="font-medium text-slate-500">{groupName.get(p.group_id)}</span>
-                      {" · "}
-                      {inFlight ? (
-                        st && st.rank != null ? (
-                          <span className="font-semibold text-slate-900">
-                            {ordinal(st.rank)} of {st.count} · {st.points} pts
-                          </span>
-                        ) : (
-                          <span>Live{st ? ` · ${st.count} entries` : ""}</span>
-                        )
-                      ) : (
-                        <span>{lockLabel(p.lock_at)}</span>
-                      )}
-                    </p>
-                  }
-                  live={
-                    live
-                      ? {
-                          games: live.games,
-                          picks: Object.fromEntries(live.pickByGame),
-                          syncedAgo: live.syncedAgo,
-                          finalCount: live.finalCount,
-                        }
-                      : null
-                  }
-                />
-              );
-            })}
-            {liveSurvivors.map((p) => {
-                const st = survivorStates.get(p.id)!;
-                const mine = st.entries.find((e) => e.user_id === user.id);
-                return (
-                  <Link key={`survivor-${p.id}`} href={`/groups/${p.group_id}/survivor/${p.id}`} className="block">
-                    <Card className="transition hover:border-slate-400">
-                      <div className="flex items-center justify-between gap-2">
-                        <p className="truncate font-display text-lg font-semibold uppercase tracking-wide">
-                          {p.name}
-                        </p>
-                        <span className="inline-block shrink-0 rounded-full bg-orange-100 px-2 py-0.5 text-xs font-semibold text-orange-900">
-                          survivor
-                        </span>
-                      </div>
-                      <p className="mt-1 text-sm text-slate-600">
-                        <span className="font-medium text-slate-500">{groupName.get(p.group_id)}</span>
-                        {" · "}
-                        {st.entries.length === 0 ? (
-                          <span>Starts Week {p.start_week} · no entries yet</span>
-                        ) : (
-                          <span>
-                            <span className="font-semibold text-slate-900">{st.aliveCount} alive</span>
-                            {st.currentWeek !== null ? ` · Week ${st.currentWeek}` : ""}
-                            {mine
-                              ? mine.alive
-                                ? " · you're alive"
-                                : ` · you're out (W${mine.eliminated_week})`
-                              : ""}
-                          </span>
-                        )}
-                      </p>
-                    </Card>
-                  </Link>
-                );
-              })}
-          </div>
-        )}
-      </div>
-
-      {finished.length > 0 && (
-        <details className="group">
-          <summary className="flex cursor-pointer list-none items-center justify-between rounded-lg [&::-webkit-details-marker]:hidden">
-            <span className="font-display text-xl font-semibold uppercase tracking-wider text-slate-900">
-              Final, not awarded ({finished.length})
-            </span>
-            <span className="text-sm font-semibold text-slate-600 group-open:hidden">Show</span>
-            <span className="hidden text-sm font-semibold text-slate-600 group-open:inline">Hide</span>
-          </summary>
-          <div className="mt-3 space-y-2">
-            {finished.map((p: any) => {
-              const st = standings.get(p.id);
-              const mineToAward = p.created_by === userId;
-              return (
-                <Link
-                  key={`${p.kind}-${p.id}`}
-                  href={`/groups/${p.group_id}/${p.kind === "roster" ? "pools" : "pickem"}/${p.id}`}
-                  className="flex items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white px-5 py-3 shadow-sm transition hover:border-slate-400"
-                >
-                  <span className="min-w-0">
-                    <span className="block truncate font-display text-lg font-semibold uppercase tracking-wide">
-                      {p.name}
-                    </span>
-                    <span className="block text-sm text-slate-500">
-                      {groupName.get(p.group_id)} ·{" "}
-                      {!st
-                        ? "nobody entered"
-                        : st.rank != null
-                          ? `you finished ${ordinal(st.rank)} of ${st.count}`
-                          : `${st.count} ${st.count === 1 ? "entry" : "entries"}`}
-                    </span>
-                  </span>
-                  <span className="shrink-0 text-sm font-semibold text-accent">
-                    {mineToAward ? (st ? "Crown a winner" : "Close it out") : "See the board"}
-                  </span>
-                </Link>
-              );
-            })}
-          </div>
-        </details>
-      )}
-
-      {settled.length > 0 && (
-        <details className="group">
-          <summary className="flex cursor-pointer list-none items-center justify-between rounded-lg [&::-webkit-details-marker]:hidden">
-            <span className="font-display text-xl font-semibold uppercase tracking-wider text-slate-900">
-              Settled ({settled.length})
-            </span>
-            <span className="text-sm font-semibold text-slate-600 group-open:hidden">Show</span>
-            <span className="hidden text-sm font-semibold text-slate-600 group-open:inline">Hide</span>
-          </summary>
-          <div className="mt-3 space-y-2">
-            {settled.map((p: any) => {
-              const href =
-                p.kind === "roster"
-                  ? `/groups/${p.group_id}/pools/${p.id}`
-                  : `/groups/${p.group_id}/pickem/${p.id}`;
-              return (
-                <Link key={`${p.kind}-${p.id}`} href={href} className="block">
-                  <Card className="transition hover:border-slate-400">
-                    <div className="flex items-center justify-between gap-2">
-                      <p className="truncate font-display text-lg font-semibold uppercase tracking-wide text-slate-500">
-                        {p.name}
-                      </p>
-                      {variantPill(p.kind, p.variant)}
-                    </div>
-                    <p className="mt-1 text-sm text-slate-500">
-                      <span>{groupName.get(p.group_id)}</span>
-                      {" · "}
-                      {p.scratched ? (
-                        <span>Scratched — no winner</span>
-                      ) : (
-                        <span>
-                          Settled · +{p.winner_points} pts
-                        </span>
-                      )}
-                    </p>
-                  </Card>
-                </Link>
-              );
-            })}
-          </div>
-        </details>
-      )}
+      <HomeBoard
+        chats={groups.map((g) => ({ id: g.id, name: g.name, color: colorOf(colors, g.id) }))}
+        initialChat={groupFilter && groupIds.includes(groupFilter) ? groupFilter : null}
+        moves={actions}
+        live={liveRows}
+        finished={finishedRows}
+        settled={settledRows}
+        openPools={
+          openPoolCards.length > 0 ? (
+            <section>
+              <h2 className="mb-2 font-display text-2xl font-extrabold">Open to anyone</h2>
+              <div className="space-y-2">
+                {openPoolCards.map((p) => (
+                  <OpenPoolCard key={`${p.type}-${p.id}`} pool={p} />
+                ))}
+              </div>
+            </section>
+          ) : null
+        }
+      />
     </div>
   );
 }

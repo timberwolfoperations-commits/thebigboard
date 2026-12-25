@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 export default function PrivacyPage() {
   return (
     <div>
-      <h1 className="font-display text-4xl font-bold uppercase leading-none tracking-wide">
+      <h1 className="font-display text-4xl font-bold leading-none">
         Privacy Policy
       </h1>
       <p className="mt-2 text-sm text-slate-600">Effective November 14, 2026</p>

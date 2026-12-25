@@ -107,10 +107,10 @@ export default async function QuizPage({
             >
               ← {group?.name ?? "Group"}
             </Link>
-            <h1 className="mt-1.5 font-display text-4xl font-bold uppercase leading-none tracking-wide">
+            <h1 className="mt-1.5 font-display text-4xl font-bold leading-none">
               {quiz.title}
             </h1>
-            <p className="mt-1.5 text-xs font-semibold uppercase tracking-wider text-slate-500">
+            <p className="mt-1.5 text-xs font-semibold text-slate-500">
               {quiz.category_label} · {quiz.question_count} questions ·{" "}
               {closed ? (
                 <span className="font-semibold text-red-600">closed</span>
@@ -186,12 +186,12 @@ export default async function QuizPage({
 
   return (
     <div className="space-y-6">
-      <Link href={`/groups/${id}`} className="text-sm text-slate-500 underline-offset-4 hover:underline">
-        ← Back to group
+      <Link href="/dashboard" className="inline-block text-[15px] font-semibold text-slate-600 underline-offset-4 hover:underline">
+        ← The board
       </Link>
 
       <div className="text-center">
-        <h1 className="font-display text-4xl font-bold uppercase leading-none tracking-wide">{quiz.title}</h1>
+        <h1 className="font-display text-4xl font-bold leading-none">{quiz.title}</h1>
         <p className="mt-1 text-sm text-slate-500">
           {quiz.category_label} · {difficultyLabel} · {quiz.question_count} questions ·{" "}
           {closed ? (
@@ -263,7 +263,7 @@ export default async function QuizPage({
               return (
                 <div
                   key={r.user_id}
-                  className={`flex items-center justify-between px-5 py-3 ${i > 0 ? "border-t border-slate-100" : ""} ${r.user_id === user.id ? "bg-slate-50" : ""}`}
+                  className={`flex items-center justify-between px-5 py-3 ${i > 0 ? "border-t border-slate-100": ""} ${r.user_id === user.id ? "bg-slate-50": ""}`}
                 >
                   <p className="flex items-center gap-2.5">
                     {rankedRow && (
@@ -295,7 +295,7 @@ export default async function QuizPage({
                       <span className="text-xs font-semibold text-slate-500">finished</span>
                     )
                   ) : (
-                    <span className="text-xs font-semibold text-[#c2410c]">in the hot seat…</span>
+                    <span className="text-xs font-semibold text-[#d3163a]">in the hot seat…</span>
                   )}
                 </div>
               );

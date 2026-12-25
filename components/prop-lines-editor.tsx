@@ -126,7 +126,7 @@ export default function PropLinesEditor({
                 onChange={(e) => set(i, { team: e.target.value })}
                 placeholder="MIL"
                 maxLength={3}
-                className={`${fieldClass} w-16 shrink-0 uppercase`}
+                className={`${fieldClass} w-16 shrink-0 `}
               />
             </div>
             <div className="flex items-center gap-2">

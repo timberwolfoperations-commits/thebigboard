@@ -34,8 +34,8 @@ export default function ExpandableCard({
           <span
             aria-hidden="true"
             className={`text-base text-slate-500 transition-transform duration-200 ${
-              open ? "rotate-180 text-orange-700" : ""
-            }`}
+              open ? "rotate-180 text-accent": ""
+              }`}
           >
             ▾
           </span>

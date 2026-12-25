@@ -29,7 +29,7 @@ export default function GroupSwitcher({
         aria-haspopup="menu"
         className="flex w-full items-center gap-2 text-left"
       >
-        <span className="font-display text-4xl font-bold uppercase leading-none tracking-wide">
+        <span className="font-display text-4xl font-bold leading-none">
           {current?.name ?? "Group"}
         </span>
         <svg
@@ -45,7 +45,7 @@ export default function GroupSwitcher({
           <path d="m6 9 6 6 6-6" />
         </svg>
       </button>
-      <p className="mt-1.5 text-xs font-semibold uppercase tracking-wider text-slate-500">
+      <p className="mt-1.5 text-xs font-semibold text-slate-500">
         {memberCount} member{memberCount === 1 ? "" : "s"}
       </p>
 
@@ -61,7 +61,7 @@ export default function GroupSwitcher({
             role="menu"
             className="absolute left-0 right-0 z-20 mt-3 max-h-[70vh] overflow-auto rounded-2xl border border-slate-200 bg-white p-1.5 shadow-lg sm:right-auto sm:w-96"
           >
-            <p className="px-3 pb-1 pt-2 text-xs font-semibold uppercase tracking-wider text-slate-500">
+            <p className="px-3 pb-1 pt-2 text-xs font-semibold text-slate-500">
               Your groups
             </p>
             {groups.map((g) => (
@@ -73,7 +73,7 @@ export default function GroupSwitcher({
               >
                 <span className="font-semibold text-slate-800">{g.name}</span>
                 {g.id === currentId && (
-                  <span className="shrink-0 text-xs font-bold uppercase tracking-wider text-orange-700">
+                  <span className="shrink-0 text-xs font-bold text-accent">
                     Current
                   </span>
                 )}

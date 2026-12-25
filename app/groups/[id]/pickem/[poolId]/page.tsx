@@ -127,10 +127,10 @@ export default async function PickemPoolPage({
             >
               ← {group?.name ?? "Group"}
             </Link>
-            <h1 className="mt-1.5 font-display text-4xl font-bold uppercase leading-none tracking-wide">
+            <h1 className="mt-1.5 font-display text-4xl font-bold leading-none">
               {pool.name}
             </h1>
-            <p className="mt-1.5 text-xs font-semibold uppercase tracking-wider text-slate-500">
+            <p className="mt-1.5 text-xs font-semibold text-slate-500">
               {count ?? 0} games ·{" "}
               {locked ? (
                 <span className="font-semibold text-red-600">locked</span>
@@ -667,7 +667,7 @@ export default async function PickemPoolPage({
                   </p>
                   <ConfirmButton
                     message="Scratch this pool? Nobody wins, and it can't be undone."
-                    className="shrink-0 rounded-full border border-slate-300 px-5 py-2.5 text-sm font-semibold text-slate-600 hover:bg-slate-100 disabled:opacity-60"
+                    className="shrink-0 rounded-md border border-slate-300 px-5 py-2.5 text-sm font-semibold text-slate-600 hover:bg-slate-100 disabled:opacity-60"
                   >
                     Scratch pool
                   </ConfirmButton>

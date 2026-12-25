@@ -57,7 +57,7 @@ export default async function JoinPage({ params, searchParams }: Props) {
   if (!group) {
     return (
       <Card className="text-center">
-        <p className="font-display text-xl font-bold uppercase tracking-wide">
+        <p className="font-display text-xl font-bold">
           That invite link doesn&rsquo;t work.
         </p>
         <p className="mt-1 text-sm text-slate-600">Ask your friend to send a fresh one.</p>
@@ -75,7 +75,7 @@ export default async function JoinPage({ params, searchParams }: Props) {
     const next = dest ? `/join/${token}?to=${encodeURIComponent(dest)}` : `/join/${token}`;
     return (
       <Card className="text-center">
-        <p className="font-display text-2xl font-bold uppercase leading-tight tracking-wide">
+        <p className="font-display text-2xl font-bold leading-tight">
           You&rsquo;re invited to {group.name}
         </p>
         <p className="mt-1 text-sm text-slate-600">{people} Sign in to claim your seat.</p>
@@ -97,7 +97,7 @@ export default async function JoinPage({ params, searchParams }: Props) {
 
   return (
     <Card className="text-center">
-      <p className="font-display text-2xl font-bold uppercase leading-tight tracking-wide">Join {group.name}?</p>
+      <p className="font-display text-2xl font-bold leading-tight">Join {group.name}?</p>
       <p className="mt-1 text-sm text-slate-600">{people}</p>
       <form action={joinGroup} className="mt-5">
         <input type="hidden" name="token" value={token} />

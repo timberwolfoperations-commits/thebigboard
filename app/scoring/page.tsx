@@ -91,7 +91,7 @@ export default async function ScoringPage() {
           <div key={pool.id} className="space-y-3">
             <div className="flex items-baseline justify-between">
               <div>
-                <h3 className="font-display text-lg font-semibold uppercase tracking-wide">
+                <h3 className="font-display text-lg font-semibold">
                   {pool.name}
                 </h3>
                 {groupName && <p className="text-xs text-slate-500">{groupName}</p>}

@@ -76,7 +76,7 @@ export default function PoolSwitcher({
         aria-haspopup="menu"
         className="flex w-full items-center gap-2 text-left"
       >
-        <span className="font-display text-3xl font-bold uppercase leading-none tracking-wide">
+        <span className="font-display text-3xl font-bold leading-none">
           {current?.name ?? currentName ?? "Pools"}
         </span>
         <svg
@@ -112,7 +112,7 @@ export default function PoolSwitcher({
           >
             {view === "pools" && (
               <>
-                <p className="px-3 pb-1 pt-2 text-xs font-semibold uppercase tracking-wider text-slate-500">
+                <p className="px-3 pb-1 pt-2 text-xs font-semibold text-slate-500">
                   Your pools
                 </p>
                 {pools.map((p) => (
@@ -122,7 +122,7 @@ export default function PoolSwitcher({
                       <span className="block text-xs text-slate-500">{p.statusText}</span>
                     </span>
                     {p.key === currentKey && (
-                      <span className="shrink-0 text-xs font-bold uppercase tracking-wider text-orange-700">
+                      <span className="shrink-0 text-xs font-bold text-accent">
                         Current
                       </span>
                     )}
@@ -139,7 +139,7 @@ export default function PoolSwitcher({
                           Season home — the whole race
                         </span>
                       </span>
-                      <span className="shrink-0 text-xs font-bold uppercase tracking-wider text-orange-700">
+                      <span className="shrink-0 text-xs font-bold text-accent">
                         Season
                       </span>
                     </Link>
@@ -157,7 +157,7 @@ export default function PoolSwitcher({
 
             {view === "groups" && (
               <>
-                <p className="px-3 pb-1 pt-2 text-xs font-semibold uppercase tracking-wider text-slate-500">
+                <p className="px-3 pb-1 pt-2 text-xs font-semibold text-slate-500">
                   New pool in which group?
                 </p>
                 {groups.map((g) => (
@@ -183,7 +183,7 @@ export default function PoolSwitcher({
 
             {view === "types" && newGroupId && (
               <>
-                <p className="px-3 pb-1 pt-2 text-xs font-semibold uppercase tracking-wider text-slate-500">
+                <p className="px-3 pb-1 pt-2 text-xs font-semibold text-slate-500">
                   New pool in {groups.find((g) => g.id === newGroupId)?.name ?? "group"}
                 </p>
                 {POOL_TYPES.map((t) => (

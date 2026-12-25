@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { SignInButton } from "@/components/AuthButtons";
-import { Card } from "@/components/ui";
+import { STICKERS } from "@/lib/group-colors";
 
 export default async function Home({
   searchParams,
@@ -16,53 +16,43 @@ export default async function Home({
   if (user) redirect("/dashboard");
 
   return (
-    <div className="py-8 text-center">
-      <div
-        aria-hidden="true"
-        className="mx-auto flex h-16 w-16 items-center justify-center bg-slate-900 font-display text-4xl font-bold text-white"
-      >
-        B
-      </div>
-      <h1 className="mt-4 font-display text-6xl font-bold uppercase leading-none tracking-wide">
-        The Big Board
-      </h1>
-      <p className="mx-auto mt-3 max-w-md text-slate-600">
-        The game board for your group chat. Bet your friends on anything. The bet is written down, both sides sign
-        off, and the points live forever. No more &ldquo;that&rsquo;s not what we
-        agreed on.&rdquo;
-      </p>
-      {error === "auth" && (
-        <p role="alert" className="mx-auto mt-5 max-w-sm rounded-xl bg-red-50 px-4 py-3 text-sm text-red-800">
-          That sign-in link expired or was already used. Sign in again below.
+    <div className="grid gap-10 py-6 md:grid-cols-2 md:items-center md:py-14">
+      <div>
+        <h1 className="font-display text-5xl font-extrabold leading-[0.98] [text-wrap:balance]">
+          The game board for your group chat
+        </h1>
+        <p className="mt-4 max-w-md text-lg text-slate-600">
+          Pick&rsquo;em pools, quizzes, slow poker, and any bet you can think of. Both sides sign off, and the
+          points live forever. Nobody pays anybody.
         </p>
-      )}
-      <div className="mt-6">
-        <SignInButton />
+        {error === "auth" && (
+          <p role="alert" className="mt-5 rounded-md bg-red-50 px-4 py-3 text-sm text-red-800">
+            That sign-in link expired or was already used. Sign in again below.
+          </p>
+        )}
+        <div className="mt-7 max-w-sm">
+          <SignInButton />
+        </div>
       </div>
 
-      <div className="mt-10 grid gap-4 text-left sm:grid-cols-3">
-        <Card>
-          <p className="font-display text-3xl font-bold text-accent">01</p>
-          <p className="mt-2 font-semibold">Make the bet</p>
-          <p className="mt-1 text-sm text-slate-600">
-            Who&rsquo;s in, what&rsquo;s at stake, when it settles. Two taps.
-          </p>
-        </Card>
-        <Card>
-          <p className="font-display text-3xl font-bold text-accent">02</p>
-          <p className="mt-2 font-semibold">Both sides sign</p>
-          <p className="mt-1 text-sm text-slate-600">
-            Winners are confirmed by everyone in the bet. The contract holds.
-          </p>
-        </Card>
-        <Card>
-          <p className="font-display text-3xl font-bold text-accent">03</p>
-          <p className="mt-2 font-semibold">Shame the slowpokes</p>
-          <p className="mt-1 text-sm text-slate-600">
-            Overdue bets land on the Deadbeat Board until someone settles up.
-          </p>
-        </Card>
+      {/* A pretend board: what it looks like with three chats going. */}
+      <div aria-label="Example board" role="img" className="space-y-1.5">
+        {EXAMPLE.map((e) => (
+          <div key={e.title} className="flex items-end justify-between gap-4 rounded-md p-4" style={{ background: e.color }}>
+            <span>
+              <span className="block text-sm font-semibold">{e.chat}</span>
+              <span className="mt-1 block font-display text-2xl font-extrabold leading-tight">{e.title}</span>
+            </span>
+            <span className="shrink-0 text-right text-[15px] font-semibold">{e.state}</span>
+          </div>
+        ))}
       </div>
     </div>
   );
 }
+
+const EXAMPLE = [
+  { chat: "College roommates", title: "Sunday pick'em", state: "6 of 8 are in", color: STICKERS[0] },
+  { chat: "The cousins", title: "Most steps in January", state: "Uncle Ray leads", color: STICKERS[1] },
+  { chat: "Work crew", title: "Friday quiz", state: "Closes at 5", color: STICKERS[3] },
+];

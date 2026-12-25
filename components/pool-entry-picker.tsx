@@ -138,7 +138,7 @@ export default function PoolEntryPicker({
       <form action={submit} className="space-y-3">
         <p className="text-sm text-slate-600">
           Pick exactly {rosterSize} —{" "}
-          <span className={`font-semibold ${over ? "text-red-600" : ""}`}>
+          <span className={`font-semibold ${over ? "text-red-600": ""}`}>
             ${spent} / ${budget}
           </span>
           {over && <span className="text-red-600"> over the cap</span>}
@@ -154,7 +154,7 @@ export default function PoolEntryPicker({
           {groups.map((group) => (
             <div key={group.key}>
               <div className="mb-1 flex items-baseline gap-2">
-                <span className="min-w-0 flex-1 truncate text-xs font-semibold uppercase tracking-wider text-slate-500">
+                <span className="min-w-0 flex-1 truncate text-xs font-semibold text-slate-500">
                   {group.title}
                 </span>
                 {group.sub && <span className="shrink-0 text-xs text-slate-500">{group.sub}</span>}
@@ -172,18 +172,18 @@ export default function PoolEntryPicker({
                       aria-pressed={checked}
                       className={`flex w-full items-center gap-2 rounded-lg border px-3 py-2 text-left text-sm transition ${
                         checked
-                          ? "border-slate-900 bg-slate-900 text-white"
-                          : disabled
-                            ? "cursor-not-allowed border-slate-200 bg-white text-slate-500 opacity-50"
-                            : "border-slate-200 bg-white hover:border-slate-400 hover:bg-slate-50"
-                      }`}
+                        ? "border-slate-900 bg-slate-900 text-white"
+                        : disabled
+                        ? "cursor-not-allowed border-slate-200 bg-white text-slate-500 opacity-50"
+                        : "border-slate-200 bg-white hover:border-slate-400 hover:bg-slate-50"
+                        }`}
                     >
                       <span className="min-w-0 flex-1 truncate font-medium">{p.name}</span>
-                      <span className={`shrink-0 text-xs ${checked ? "text-slate-300" : "text-slate-500"}`}>
+                      <span className={`shrink-0 text-xs ${checked ? "text-slate-300": "text-slate-500"}`}>
                         {p.team}
                       </span>
                       <span
-                        className={`shrink-0 font-display text-base font-semibold tabular-nums ${checked ? "" : "text-slate-500"}`}
+                        className={`shrink-0 font-display text-base font-semibold tabular-nums ${checked ? "": "text-slate-500"}`}
                       >
                         ${p.salary}
                       </span>

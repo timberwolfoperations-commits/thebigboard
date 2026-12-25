@@ -73,12 +73,12 @@ function TeamButton({
         disabled={disabled}
         className={`flex w-full flex-col items-center rounded-xl border px-3 py-3 text-sm font-bold leading-tight transition ${
           selected
-            ? "border-[#c2410c] bg-[#c2410c] text-white"
-            : "border-slate-300 bg-white text-slate-800 hover:border-slate-500"
-        } disabled:cursor-not-allowed disabled:opacity-60`}
+          ? "border-[#d3163a] bg-[#d3163a] text-white"
+          : "border-slate-300 bg-white text-slate-800 hover:border-slate-500"
+          } disabled:cursor-not-allowed disabled:opacity-60`}
       >
         <span>{team}</span>
-        {line && <span className="mt-0.5 text-[11px] font-semibold opacity-80">{line}</span>}
+        {line && <span className="mt-0.5 text-xs font-semibold opacity-80">{line}</span>}
       </button>
     </form>
   );
@@ -163,7 +163,7 @@ export default function PickemGameCard({
 
   return (
     <Card>
-      <p className="mb-2 text-center text-xs font-medium uppercase tracking-wide text-slate-500">
+      <p className="mb-2 text-center text-xs font-medium text-slate-500">
         {game.label}
       </p>
       <div className="flex items-center gap-2">
@@ -187,7 +187,7 @@ export default function PickemGameCard({
       </div>
       {confidenceMode && sel && (
         <div className="mt-2 flex items-center justify-center gap-1.5">
-          <span className="mr-1 text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+          <span className="mr-1 text-xs font-semibold text-slate-500">
             Rank
           </span>
           {[5, 4, 3, 2, 1].map((r) => {
@@ -202,9 +202,9 @@ export default function PickemGameCard({
                   disabled={!canPick || takenElsewhere}
                   className={`h-8 w-8 rounded-full text-sm font-bold transition ${
                     rankSel === r
-                      ? "bg-[#c2410c] text-white"
-                      : "border border-slate-300 bg-white text-slate-700 hover:border-slate-500"
-                  } disabled:cursor-not-allowed disabled:opacity-40`}
+                    ? "bg-[#d3163a] text-white"
+                    : "border border-slate-300 bg-white text-slate-700 hover:border-slate-500"
+                    } disabled:cursor-not-allowed disabled:opacity-40`}
                 >
                   {r}
                 </button>
@@ -216,7 +216,7 @@ export default function PickemGameCard({
               <input type="hidden" name="game_id" value={game.id} />
               <button
                 type="submit"
-                className="rounded-full px-2 py-1 text-[11px] font-semibold text-slate-500 hover:text-red-600"
+                className="rounded-full px-2 py-1 text-xs font-semibold text-slate-500 hover:text-red-600"
               >
                 Remove
               </button>

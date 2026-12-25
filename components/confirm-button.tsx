@@ -23,7 +23,7 @@ export default function ConfirmButton({
       }}
       className={
         className ??
-        "rounded-full bg-slate-900 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-40"
+        "rounded-md bg-slate-900 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-40"
       }
     >
       {pending ? "Working…" : children}

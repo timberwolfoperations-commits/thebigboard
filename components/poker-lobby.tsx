@@ -55,7 +55,7 @@ export default function PokerLobbyActions({
             type="button"
             disabled={pending !== null}
             onClick={() => go("join")}
-            className="w-full rounded-[10px] border border-accent bg-accent px-4 py-3 font-display text-lg font-semibold uppercase tracking-wide text-white transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
+            className="w-full rounded-[10px] border border-accent bg-accent px-4 py-3 font-display text-lg font-semibold text-white transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
           >
             {pending === "join" ? "Taking your seat…" : "I'm in"}
           </button>
@@ -71,7 +71,7 @@ export default function PokerLobbyActions({
             type="button"
             disabled={!canStart || pending !== null}
             onClick={() => go("start")}
-            className="w-full rounded-[10px] border border-accent bg-accent px-4 py-3 font-display text-lg font-semibold uppercase tracking-wide text-white transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
+            className="w-full rounded-[10px] border border-accent bg-accent px-4 py-3 font-display text-lg font-semibold text-white transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
           >
             {pending === "start" ? "Dealing…" : "Deal the first hand"}
           </button>

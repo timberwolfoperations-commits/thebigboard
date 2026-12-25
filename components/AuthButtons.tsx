@@ -48,8 +48,8 @@ export function SignInButton({ next = "/dashboard" }: { next?: string }) {
 
   if (sent) {
     return (
-      <div className="mx-auto max-w-sm rounded-2xl border border-slate-200 bg-white p-6 text-center">
-        <p className="font-display text-2xl font-bold uppercase tracking-wide">Check your email</p>
+      <div className="max-w-sm rounded-2xl border border-slate-200 bg-white p-6 text-center">
+        <p className="font-display text-2xl font-bold">Check your email</p>
         <p className="mt-2 text-sm text-slate-600">
           We sent a sign-in link to <span className="font-semibold text-slate-900">{email.trim()}</span>.
           Tap it and you&rsquo;re in — no password needed.
@@ -59,11 +59,11 @@ export function SignInButton({ next = "/dashboard" }: { next?: string }) {
   }
 
   return (
-    <div className="mx-auto max-w-sm">
+    <div className="max-w-sm">
       <button
         onClick={signIn}
         disabled={busy}
-        className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-slate-900 px-6 py-3 text-sm font-semibold text-white transition hover:bg-slate-700 disabled:opacity-60"
+        className="inline-flex w-full items-center justify-center gap-2 rounded-md bg-slate-900 px-6 py-3 text-sm font-semibold text-white transition hover:bg-slate-700 disabled:opacity-60"
       >
         <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
           <path
@@ -90,18 +90,18 @@ export function SignInButton({ next = "/dashboard" }: { next?: string }) {
           onChange={(e) => setEmail(e.target.value)}
           placeholder="you@email.com"
           disabled={busy}
-          className="min-w-0 flex-1 rounded-full border border-slate-300 bg-white px-4 py-3 text-base outline-none placeholder:text-slate-500 focus:border-slate-500 focus:ring-2 focus:ring-slate-200 sm:text-sm disabled:opacity-60"
+          className="min-w-0 flex-1 rounded-md border border-slate-300 bg-white px-4 py-3 text-base outline-none placeholder:text-slate-500 focus:border-slate-500 focus:ring-2 focus:ring-slate-200 sm:text-sm disabled:opacity-60"
         />
         <button
           type="submit"
           disabled={busy}
-          className="shrink-0 rounded-full border border-slate-900 px-5 py-3 text-sm font-semibold text-slate-900 transition hover:bg-slate-100 disabled:opacity-60"
+          className="shrink-0 rounded-md border border-slate-900 px-5 py-3 text-sm font-semibold text-slate-900 transition hover:bg-slate-100 disabled:opacity-60"
         >
           {busy ? "Sending…" : "Email me a link"}
         </button>
       </form>
       {error && <p role="alert" className="mt-2 text-sm text-red-600">{error}</p>}
-      <p className="mt-2 text-xs text-slate-500">No password — the link signs you straight in.</p>
+      <p className="mt-2 text-xs text-slate-500">No password. The link signs you straight in.</p>
     </div>
   );
 }

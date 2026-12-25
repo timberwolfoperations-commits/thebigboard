@@ -265,8 +265,8 @@ export default function PushToggle() {
               return (
                 <p
                   className={`mt-3 text-sm leading-relaxed ${
-                    message.ok ? "text-slate-700" : "text-red-600"
-                  }`}
+                    message.ok ? "text-slate-700": "text-red-600"
+                    }`}
                 >
                   {message.text}
                 </p>

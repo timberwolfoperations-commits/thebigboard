@@ -232,10 +232,10 @@ export default async function PokerTablePage({
             >
               ← {group?.name ?? "Group"}
             </Link>
-            <h1 className="mt-1.5 font-display text-4xl font-bold uppercase leading-none tracking-wide">
+            <h1 className="mt-1.5 font-display text-4xl font-bold leading-none">
               {table.name}
             </h1>
-            <p className="mt-1.5 text-xs font-semibold uppercase tracking-wider text-slate-500">
+            <p className="mt-1.5 text-xs font-semibold text-slate-500">
               Poker · {state}
             </p>
           </div>
@@ -344,12 +344,12 @@ export default async function PokerTablePage({
 
   return (
     <div className="space-y-6">
-      <Link href={`/groups/${id}`} className="text-sm text-slate-500 underline-offset-4 hover:underline">
-        ← Back to group
+      <Link href="/dashboard" className="inline-block text-[15px] font-semibold text-slate-600 underline-offset-4 hover:underline">
+        ← The board
       </Link>
 
       <div className="text-center">
-        <h1 className="font-display text-4xl font-bold uppercase leading-none tracking-wide">
+        <h1 className="font-display text-4xl font-bold leading-none">
           {table.name}
         </h1>
         <p className="mt-1 text-sm text-slate-500">
@@ -366,7 +366,7 @@ export default async function PokerTablePage({
 
       {table.status === "complete" && winnerName && (
         <div className="rounded-2xl border border-[#141414] bg-[#141414] p-5 text-center shadow-sm">
-          <p className="font-display text-2xl font-bold uppercase tracking-wide text-[#f7f4ef]">
+          <p className="font-display text-2xl font-bold text-[#f7f4ef]">
             {winnerName} takes it down
           </p>
           <p className="mt-1 text-sm text-[#b6b0a2]">
@@ -383,9 +383,9 @@ export default async function PokerTablePage({
             {view.seats.map((seat, i) => (
               <div
                 key={seat.id}
-                className={`flex items-center gap-2.5 px-5 py-3 ${i > 0 ? "border-t border-slate-100" : ""} ${
-                  seat.seat_no === mySeatNo ? "bg-slate-50" : ""
-                }`}
+                className={`flex items-center gap-2.5 px-5 py-3 ${i > 0 ? "border-t border-slate-100": ""} ${
+                  seat.seat_no === mySeatNo ? "bg-slate-50": ""
+                  }`}
               >
                 <Avatar
                   name={seat.displayName ?? "Player"}
@@ -399,7 +399,7 @@ export default async function PokerTablePage({
                       <span className="ml-1 text-xs font-normal text-slate-500">(you)</span>
                     )}
                     {table.created_by === seat.user_id && (
-                      <span className="ml-1.5 inline-block rounded border border-[#e9e4da] px-1 py-px align-middle text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                      <span className="ml-1.5 inline-block rounded border border-[#e9e4da] px-1 py-px align-middle text-xs font-bold text-slate-500">
                         Started it
                       </span>
                     )}
@@ -409,7 +409,7 @@ export default async function PokerTablePage({
                   <span className="block font-display text-xl font-bold tabular-nums leading-none">
                     {seat.stack}
                   </span>
-                  <span className="mt-0.5 block text-[10px] font-semibold uppercase tracking-wider text-[#b6b0a2]">
+                  <span className="mt-0.5 block text-xs font-semibold text-[#b6b0a2]">
                     chips
                   </span>
                 </p>
@@ -463,13 +463,13 @@ export default async function PokerTablePage({
               return (
                 <div
                   key={st}
-                  className={`flex-1 border-b-[3px] pb-2 text-center text-[11px] font-bold uppercase tracking-[0.12em] ${
+                  className={`flex-1 border-b-[3px] pb-2 text-center text-xs font-bold ${
                     state === "live"
-                      ? "border-accent text-slate-900"
-                      : state === "done"
-                        ? "border-slate-400 text-slate-500"
-                        : "border-[#e9e4da] text-[#b6b0a2]"
-                  }`}
+                    ? "border-accent text-slate-900"
+                    : state === "done"
+                    ? "border-slate-400 text-slate-500"
+                    : "border-[#e9e4da] text-[#b6b0a2]"
+                    }`}
                 >
                   {st === "preflop" ? "Pre-flop" : st}
                   {state === "done" ? " ✓" : ""}
@@ -505,7 +505,7 @@ export default async function PokerTablePage({
       {/* ------------------------------------------------ your move */}
       {isMyTurn && hand && myHandSeat && actionModel && (
         <div className="rounded-2xl border border-slate-900 bg-white p-4 shadow-sm sm:p-5">
-          <p className="font-display text-xl font-semibold uppercase tracking-wide">
+          <p className="font-display text-xl font-semibold">
             Your move, <span className="text-accent">{mySeatRow?.displayName ?? "player"}</span>
           </p>
           <p className="mt-1 text-sm leading-relaxed text-slate-500">{promptDetail}</p>
@@ -651,7 +651,7 @@ export default async function PokerTablePage({
             </p>
             {storySections.map((s) => (
               <div key={s.street} className="mt-3">
-                <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-[#b6b0a2]">
+                <p className="text-xs font-bold text-[#b6b0a2]">
                   {s.label}
                 </p>
                 <p className="mt-1 text-sm leading-relaxed text-slate-700">
@@ -699,9 +699,9 @@ export default async function PokerTablePage({
               return (
                 <div
                   key={seat.id}
-                  className={`flex items-center gap-2.5 px-5 py-3 ${i > 0 ? "border-t border-slate-100" : ""} ${
-                    hs?.folded || seat.status === "busted" ? "opacity-40" : ""
-                  } ${seat.seat_no === mySeatNo ? "bg-slate-50" : ""}`}
+                  className={`flex items-center gap-2.5 px-5 py-3 ${i > 0 ? "border-t border-slate-100": ""} ${
+                    hs?.folded || seat.status === "busted"? "opacity-40": ""
+                    } ${seat.seat_no === mySeatNo ? "bg-slate-50": ""}`}
                 >
                   {isMyTurn ? (
                     <Avatar
@@ -724,11 +724,11 @@ export default async function PokerTablePage({
                     {tags.map((t) => (
                       <span
                         key={t.label}
-                        className={`ml-1.5 inline-block rounded border px-1 py-px align-middle text-[10px] font-bold uppercase tracking-wider ${
+                        className={`ml-1.5 inline-block rounded border px-1 py-px align-middle text-xs font-bold ${
                           t.hot
-                            ? "border-accent text-accent"
-                            : "border-[#e9e4da] text-slate-500"
-                        }`}
+                          ? "border-accent text-accent"
+                          : "border-[#e9e4da] text-slate-500"
+                          }`}
                       >
                         {t.label}
                       </span>
@@ -739,7 +739,7 @@ export default async function PokerTablePage({
                     <span className="block font-display text-xl font-bold tabular-nums leading-none">
                       {effStack}
                     </span>
-                    <span className="mt-0.5 block text-[10px] font-semibold uppercase tracking-wider text-[#b6b0a2]">
+                    <span className="mt-0.5 block text-xs font-semibold text-[#b6b0a2]">
                       chips
                     </span>
                   </p>
@@ -758,7 +758,7 @@ export default async function PokerTablePage({
             <p className="text-sm leading-relaxed text-slate-600">
               {table.next_deal_at && hand ? (
                 <>
-                  <span className="font-display text-base font-semibold uppercase tracking-wide text-slate-900">
+                  <span className="font-display text-base font-semibold text-slate-900">
                     Hand {hand.handNumber + 1}
                   </span>{" "}
                   deals {fmtDayET(table.next_deal_at)}

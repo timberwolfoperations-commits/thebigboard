@@ -49,9 +49,9 @@ function SideButton({
         disabled={disabled}
         className={`w-full rounded-xl border px-3 py-3 text-sm font-bold transition ${
           selected
-            ? "border-[#c2410c] bg-[#c2410c] text-white"
-            : "border-slate-300 bg-white text-slate-800 hover:border-slate-500"
-        } disabled:cursor-not-allowed disabled:opacity-60`}
+          ? "border-[#d3163a] bg-[#d3163a] text-white"
+          : "border-slate-300 bg-white text-slate-800 hover:border-slate-500"
+          } disabled:cursor-not-allowed disabled:opacity-60`}
       >
         {side === "over" ? "Over" : "Under"} {String(line)}
       </button>
@@ -95,7 +95,7 @@ export default function PropCard({
         {line.player_name}
         {line.team && <span className="ml-1 font-normal text-slate-500">{String(line.team).toUpperCase()}</span>}
       </p>
-      <p className="mb-2 text-center text-xs font-medium uppercase tracking-wide text-slate-500">
+      <p className="mb-2 text-center text-xs font-medium text-slate-500">
         {line.stat_label}
       </p>
       <div className="flex items-center gap-2">
@@ -120,8 +120,8 @@ export default function PropCard({
         <p className="mt-2 text-center text-xs font-semibold text-slate-600">
           <span
             className={`mr-1.5 inline-block h-1.5 w-1.5 rounded-full ${
-              live ? "animate-pulse bg-red-500" : "bg-slate-400"
-            }`}
+              live ? "animate-pulse bg-red-500": "bg-slate-400"
+              }`}
           />
           {live ? "Live" : "Final"}: {current}
           {STAT_UNITS[line.stat_key ?? ""] ?? ""}

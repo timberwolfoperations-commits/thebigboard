@@ -16,7 +16,7 @@ export default function Error({
   const message = errorText(error, "");
   return (
     <div role="alert" className="rounded-2xl border border-slate-200 bg-white p-6 text-center shadow-sm">
-      <p className="font-display text-2xl font-bold uppercase tracking-wide">
+      <p className="font-display text-2xl font-bold">
         {message ? "Hold up" : "Something broke on our end"}
       </p>
       <p className="mt-1 text-sm text-slate-600">
@@ -25,13 +25,13 @@ export default function Error({
       <div className="mt-4 flex justify-center gap-2">
         <button
           onClick={reset}
-          className="rounded-full bg-slate-900 px-5 py-2 text-sm font-semibold text-white hover:bg-slate-700"
+          className="rounded-md bg-slate-900 px-5 py-2 text-sm font-semibold text-white hover:bg-slate-700"
         >
           {message ? "Go back" : "Try again"}
         </button>
         <Link
           href="/dashboard"
-          className="rounded-full border border-slate-300 px-5 py-2 text-sm font-semibold text-slate-700 hover:border-slate-500"
+          className="rounded-md border border-slate-300 px-5 py-2 text-sm font-semibold text-slate-700 hover:border-slate-500"
         >
           Home
         </Link>

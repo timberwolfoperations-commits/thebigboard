@@ -29,7 +29,7 @@ export default function NewGroupMenu() {
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
         aria-haspopup="menu"
-        className="rounded-full bg-slate-900 px-5 py-2.5 text-sm font-semibold text-white hover:bg-slate-700"
+        className="rounded-md bg-slate-900 px-5 py-2.5 text-sm font-semibold text-white hover:bg-slate-700"
       >
         + New
       </button>
@@ -73,7 +73,7 @@ export default function NewGroupMenu() {
                   <button
                     type="button"
                     onClick={() => setMode("none")}
-                    className="rounded-full px-4 py-2 text-sm font-semibold text-slate-500 hover:bg-slate-100"
+                    className="rounded-md px-4 py-2 text-sm font-semibold text-slate-500 hover:bg-slate-100"
                   >
                     Cancel
                   </button>
@@ -95,7 +95,7 @@ export default function NewGroupMenu() {
                   <button
                     type="button"
                     onClick={() => setMode("none")}
-                    className="rounded-full px-4 py-2 text-sm font-semibold text-slate-500 hover:bg-slate-100"
+                    className="rounded-md px-4 py-2 text-sm font-semibold text-slate-500 hover:bg-slate-100"
                   >
                     Cancel
                   </button>

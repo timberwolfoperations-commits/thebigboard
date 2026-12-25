@@ -73,7 +73,7 @@ export default async function ProfilePage() {
             <p className="font-display text-6xl font-bold leading-none tabular-nums">
               {myRating?.rating ?? "NR"}
             </p>
-            <p className="mt-1 text-xs font-semibold uppercase tracking-wider text-slate-500">
+            <p className="mt-1 text-xs font-semibold text-slate-500">
               Player rating
             </p>
           </div>
@@ -110,8 +110,7 @@ export default async function ProfilePage() {
         <form action={updateAvatar}>
           <p className="text-sm font-semibold text-slate-700">Your mark</p>
           <p className="mt-1 text-xs text-slate-500">
-            Sits next to your name on leaderboards. Black &amp; cream, like the
-            wordmark. Tap one to set it — saves right away.
+            Sits next to your name on leaderboards. Tap one and it saves right away.
           </p>
           <div className="mt-4 grid grid-cols-4 gap-2.5">
             <button
@@ -120,9 +119,9 @@ export default async function ProfilePage() {
               value=""
               className={`flex flex-col items-center gap-1.5 rounded-xl border px-1 py-3 text-xs font-medium ${
                 currentAnimal === null
-                  ? "border-slate-900 text-slate-900 ring-1 ring-slate-900"
-                  : "border-slate-200 text-slate-500 hover:border-slate-400"
-              }`}
+                ? "border-slate-900 text-slate-900 ring-1 ring-slate-900"
+                : "border-slate-200 text-slate-500 hover:border-slate-400"
+                }`}
             >
               <Avatar name={profile?.display_name ?? "You"} animal={null} size={44} />
               Initials
@@ -135,9 +134,9 @@ export default async function ProfilePage() {
                 value={a.key}
                 className={`flex flex-col items-center gap-1.5 rounded-xl border px-1 py-3 text-xs font-medium ${
                   currentAnimal === a.key
-                    ? "border-slate-900 text-slate-900 ring-1 ring-slate-900"
-                    : "border-slate-200 text-slate-500 hover:border-slate-400"
-                }`}
+                  ? "border-slate-900 text-slate-900 ring-1 ring-slate-900"
+                  : "border-slate-200 text-slate-500 hover:border-slate-400"
+                  }`}
               >
                 <Avatar name={a.label} animal={a.key} size={44} />
                 {a.label}
@@ -154,7 +153,7 @@ export default async function ProfilePage() {
       {isAdmin && (
         <Card>
           <Link href="/scoring" className="text-sm font-semibold text-slate-700 underline-offset-4 hover:underline">
-            Scoring — commish tools →
+            Scoring tools for admins
           </Link>
           <p className="mt-1 text-xs text-slate-500">Stat grids and score refresh, for group admins.</p>
         </Card>

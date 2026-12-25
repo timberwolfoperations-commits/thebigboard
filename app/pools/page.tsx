@@ -68,7 +68,7 @@ export default async function PoolsPage() {
   return (
     <div className="space-y-8">
       <div>
-        <h1 className="font-display text-4xl font-bold uppercase leading-none tracking-wide">Pools</h1>
+        <h1 className="font-display text-4xl font-bold leading-none">Pools</h1>
         <p className="mt-2 text-sm text-slate-500">
           You&apos;re not in any pools yet. Join one below, or start one — after that, this tab
           opens straight onto your pool.
@@ -77,7 +77,7 @@ export default async function PoolsPage() {
 
       {openPoolCards.length > 0 && (
         <section className="space-y-3">
-          <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+          <h2 className="text-xs font-semibold text-slate-500">
             Open pools — jump in
           </h2>
           {openPoolCards.map((pool) => (
@@ -87,7 +87,7 @@ export default async function PoolsPage() {
       )}
 
       <section className="space-y-3">
-        <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+        <h2 className="text-xs font-semibold text-slate-500">
           Start your own
         </h2>
         {groups.length === 0 ? (

@@ -48,7 +48,7 @@ export default function PokerCreateForm({ groupId }: { groupId: string }) {
       <button
         type="submit"
         disabled={pending}
-        className="rounded-full bg-slate-900 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-40"
+        className="rounded-md bg-slate-900 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-40"
       >
         {pending ? "Creating…" : "Create the table"}
       </button>

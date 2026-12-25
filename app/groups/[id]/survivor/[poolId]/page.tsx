@@ -164,8 +164,8 @@ export default async function SurvivorPoolPage({
       </div>
 
       {state.decided && state.champions.length > 0 && (
-        <Card className="border-accent/40 bg-orange-50">
-          <p className="font-display text-2xl font-bold uppercase leading-none tracking-wide">
+        <Card className="border-accent/40 bg-slate-100">
+          <p className="font-display text-2xl font-bold leading-none">
             {state.champions.map((c) => c.display_name).join(" & ")}{" "}
             <span className="text-accent">
               {state.champions.length > 1 ? "share the crown" : "takes it"}
@@ -267,13 +267,13 @@ export default async function SurvivorPoolPage({
                             disabled={started || used}
                             className={`rounded-full px-3.5 py-1.5 text-sm font-semibold ${
                               selected
-                                ? "bg-slate-900 text-white"
-                                : used
-                                  ? "cursor-not-allowed bg-slate-100 text-slate-300 line-through"
-                                  : started
-                                    ? "cursor-not-allowed bg-slate-100 text-slate-500"
-                                    : "border border-slate-300 text-slate-700 hover:bg-slate-100"
-                            }`}
+                              ? "bg-slate-900 text-white"
+                              : used
+                              ? "cursor-not-allowed bg-slate-100 text-slate-300 line-through"
+                              : started
+                              ? "cursor-not-allowed bg-slate-100 text-slate-500"
+                              : "border border-slate-300 text-slate-700 hover:bg-slate-100"
+                              }`}
                           >
                             {t}
                           </button>
@@ -302,7 +302,7 @@ export default async function SurvivorPoolPage({
                   <div key={team} className="flex items-center gap-3">
                     <span className="w-10 text-sm font-semibold text-slate-800">{team}</span>
                     <div
-                      className="h-2.5 rounded-full bg-[#c2410c]"
+                      className="h-2.5 rounded-full bg-[#d3163a]"
                       style={{ width: `${Math.max(8, (n / Math.max(1, picksIn)) * 100)}%` }}
                     />
                     <span className="text-xs text-slate-500">
@@ -326,7 +326,7 @@ export default async function SurvivorPoolPage({
           <Card className="overflow-x-auto p-0">
             <table className="w-full min-w-[420px] text-sm">
               <thead>
-                <tr className="border-b border-slate-100 text-left text-xs uppercase tracking-wide text-slate-500">
+                <tr className="border-b border-slate-100 text-left text-xs text-slate-500">
                   <th className="px-4 py-2.5 font-semibold">Entry</th>
                   {gridWeeks.map((w) => (
                     <th key={w} className="px-2 py-2.5 text-center font-semibold">
@@ -342,14 +342,14 @@ export default async function SurvivorPoolPage({
                     <tr
                       key={e.entry_id}
                       className={`border-b border-slate-50 last:border-0 ${
-                        e.user_id === user.id ? "bg-slate-50" : ""
-                      } ${e.alive ? "" : "text-slate-500"}`}
+                        e.user_id === user.id ? "bg-slate-50": ""
+                        } ${e.alive ? "": "text-slate-500"}`}
                     >
                       <td className="px-4 py-2.5">
                         <span className="flex items-center gap-2">
                           <Avatar name={e.display_name} animal={avatars.get(e.user_id)} size={24} />
                           <span>
-                            <span className={`font-medium ${e.alive ? "text-slate-900" : ""}`}>
+                            <span className={`font-medium ${e.alive ? "text-slate-900": ""}`}>
                               {e.display_name}
                             </span>
                             {e.user_id === user.id && (

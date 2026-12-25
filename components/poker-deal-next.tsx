@@ -45,7 +45,7 @@ export default function PokerDealNext({
         type="button"
         disabled={pending}
         onClick={go}
-        className="w-full rounded-[10px] border border-accent bg-accent px-4 py-3 font-display text-lg font-semibold uppercase tracking-wide text-white transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
+        className="w-full rounded-[10px] border border-accent bg-accent px-4 py-3 font-display text-lg font-semibold text-white transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
       >
         {pending ? "Dealing…" : `Deal hand ${nextHandNo} now`}
       </button>
