@@ -1,5 +1,5 @@
 // Run with: npx tsx scripts/weekly-tests.ts
-import { bestSource, chatWinners, readyForNext, weeklyName, weeklySlate } from "../lib/weekly-logic";
+import { weeklyOffer, bestSource, chatWinners, readyForNext, weeklyName, weeklySlate } from "../lib/weekly-logic";
 
 let failed = 0;
 const eq = (name: string, got: unknown, want: unknown) => {
@@ -40,5 +40,8 @@ const open = new Set(["1", "2", "3"]);
 eq("The Weekly first", bestSource([s("big", false, "1", "2", "3"), s("wk", true, "1", "9")], open)?.poolId, "wk");
 eq("counts only games it can fill", bestSource([s("wk", true, "1", "9")], open)?.count, 1);
 eq("nothing in common", bestSource([s("wk", true, "9")], open), null);
+eq("link hook with a prize", weeklyOffer({ is_weekly: true, description: "$10 prize" }), "Free pool, $10 prize");
+eq("link hook without", weeklyOffer({ is_weekly: true, description: "" }), "Free pool, open to anyone");
+eq("no hook on other pools", weeklyOffer({ description: "rules" }), null);
 if (failed) process.exit(1);
 console.log("all passed");

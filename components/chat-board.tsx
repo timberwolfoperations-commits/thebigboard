@@ -25,6 +25,7 @@ export default function ChatBoard({
   pool,
   lock,
   lockKind,
+  prize = "",
   url,
   phase,
   imageBase,
@@ -35,6 +36,7 @@ export default function ChatBoard({
   pool: string;
   lock: string;
   lockKind: "first" | "next" | "pool";
+  prize?: string;
   url: string;
   phase: "open" | "race" | "final";
   imageBase: string;
@@ -47,7 +49,7 @@ export default function ChatBoard({
   const inIds = new Set(rows.map((r) => r.id));
 
   const title = chat ? `${pool} (${chat.name})` : pool;
-  const text =
+  const message =
     phase === "open"
       ? chat
         ? poolOpenText({
@@ -64,6 +66,8 @@ export default function ChatBoard({
           points: shown[0]?.points ?? 0,
           over: phase === "final",
         });
+  // The prize sells the game; once it's under way the race does.
+  const text = prize && phase === "open" ? `${prize}. ${message}` : message;
 
   return (
     <section>

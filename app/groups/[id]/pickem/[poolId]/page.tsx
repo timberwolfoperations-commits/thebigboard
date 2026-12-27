@@ -10,12 +10,13 @@ import { getAvatarMap } from "@/lib/avatars";
 import { Avatar } from "@/components/Avatar";
 import { PROP_STAT_LABELS } from "@/lib/prop-stats";
 import { STANDARD_HOW_IT_WORKS, OVER_UNDER_HOW_IT_WORKS, ATS_HOW_IT_WORKS, CONFIDENCE_HOW_IT_WORKS, CONFIDENCE_ATS_HOW_IT_WORKS, CONFIDENCE_ATS_CBB_HOW_IT_WORKS, LEGACY_CONFIDENCE_ATS_CBB_HOW_IT_WORKS } from "@/lib/pickem-copy";
-import { Card, SectionTitle, SubmitButton } from "@/components/ui";
+import { inputClass, Card, SectionTitle, SubmitButton } from "@/components/ui";
 import PickemGameCard from "@/components/pickem-game-card";
 import { undoAward } from "@/lib/award-actions";
 import { assess } from "@/lib/auto-award";
 import { SETTLE_HOURS } from "@/lib/auto-award-logic";
-import { copyPicks, setWeeklyRepeats } from "@/lib/weekly-actions";
+import { copyPicks, setWeeklyPrize, setWeeklyRepeats } from "@/lib/weekly-actions";
+import { weeklyOffer } from "@/lib/weekly-logic";
 import type { SidePicks } from "@/lib/pick-look";
 import { deadlineVerb, inSoFar, loadDeadlines, loadEntrantCounts, poolDeadline } from "@/lib/deadline";
 import { bestSource, type PickSource } from "@/lib/weekly-logic";
@@ -66,7 +67,7 @@ export async function generateMetadata({
     const [{ data: pool }, { data: group }, { count }] = await Promise.all([
       supabase
         .from("pickem_pools")
-        .select("name, lock_at, is_public")
+        .select("*")
         .eq("id", poolId)
         .maybeSingle(),
       supabase.from("groups").select("name").eq("id", id).maybeSingle(),
@@ -76,7 +77,8 @@ export async function generateMetadata({
         .eq("pool_id", poolId),
     ]);
     if (!pool) return { title: "The Big Board" };
-    const title = `${pool.name} — The Big Board`;
+    const offer = weeklyOffer(pool);
+    const title = offer ? `${pool.name}: ${offer}` : `${pool.name} — The Big Board`;
     const lock = new Date(pool.lock_at).toLocaleString("en-US", {
       timeZone: "America/New_York",
       weekday: "short",
@@ -120,7 +122,7 @@ export default async function PickemPoolPage({
       const [{ data: pool }, { data: group }, { count }] = await Promise.all([
         service
           .from("pickem_pools")
-          .select("name, lock_at, is_public")
+          .select("*")
           .eq("id", poolId)
           .maybeSingle(),
         service.from("groups").select("name").eq("id", id).maybeSingle(),
@@ -158,6 +160,11 @@ export default async function PickemPoolPage({
               )}
             </p>
           </div>
+          {pool.is_weekly && pool.description && (
+            <p className="text-lg font-bold">
+              <span className="bg-[#ffd23f] box-decoration-clone px-1.5 py-0.5">{pool.description}</span>
+            </p>
+          )}
           <Card>
             <p className="text-sm text-slate-700">
               Sign in to see the board and make your picks.
@@ -185,6 +192,7 @@ export default async function PickemPoolPage({
     .eq("user_id", user.id)
     .maybeSingle();
   const isMember = Boolean(membership);
+  const prize = pool.is_weekly ? String(pool.description ?? "").trim() : "";
 
   // An open pool, tapped from a chat by somebody who hasn't joined. The
   // games are hidden from them until they do, so say what this is and let
@@ -209,6 +217,7 @@ export default async function PickemPoolPage({
               ? "This one has locked, but you can still see how it went."
               : `Free to play, open to anyone. ${deadlineVerb(due.kind)} ${fmtLock(due.at)} ET.`}
           </p>
+          {prize && <p className="mt-3 text-lg font-bold"><span className="bg-[#ffd23f] box-decoration-clone px-1.5 py-0.5">{prize}</span></p>}
           <p className="mt-2 text-lg font-bold">{inSoFar(counts.get(poolId) ?? 0)}</p>
           <form action={joinOpenPool.bind(null, "pickem", poolId)} className="mt-6">
             <SubmitButton>{over ? "See the board" : "I'm in"}</SubmitButton>
@@ -405,7 +414,7 @@ export default async function PickemPoolPage({
   // their own copy; every other ATS pool still freezes at creation.
   const isCbb = gameList.some((g: any) => String(g.sport ?? "").toUpperCase() === "CBB");
   const howItWorks = (() => {
-    const saved = (pool.description ?? "").trim();
+    const saved = pool.is_weekly ? "" : (pool.description ?? "").trim();
     const confidenceAtsCopy =
       isCbb && useSpread ? CONFIDENCE_ATS_CBB_HOW_IT_WORKS : CONFIDENCE_ATS_HOW_IT_WORKS;
     // Blank → variant default. Also repairs pools saved with the standard
@@ -508,6 +517,7 @@ export default async function PickemPoolPage({
         pool={pool.name}
         lock={fmtLock(due.at)}
         lockKind={due.kind}
+        prize={prize}
         url={await siteUrl(`/groups/${id}/pickem/${poolId}`)}
         phase={allFinal ? "final" : anyDecided ? "race" : "open"}
         imageBase={`/api/results?kind=pickem&pool=${poolId}`}
@@ -767,6 +777,7 @@ export default async function PickemPoolPage({
             </span>
           )}
         </p>
+        {prize && <p className="mt-2 text-[15px] font-bold"><span className="bg-[#ffd23f] box-decoration-clone px-1.5 py-0.5">{prize}</span></p>}
         {!locked && <p className="mt-1 text-[15px] font-bold">{inSoFar(board.length)}</p>}
         {!pool.is_weekly && allTime && (
           <p className="mt-2 text-sm text-slate-500">
@@ -807,6 +818,28 @@ export default async function PickemPoolPage({
         )}
       </Card>
 
+      {pool.is_weekly && isSiteCommissioner(user) && !locked && (
+        <form action={setWeeklyPrize.bind(null, poolId)}>
+          <label htmlFor="prize" className="text-[15px] font-semibold">
+            This week&rsquo;s prize
+          </label>
+          <div className="mt-1.5 flex items-center gap-3">
+            <input
+              id="prize"
+              name="prize"
+              maxLength={80}
+              defaultValue={prize}
+              placeholder="$10 prize"
+              className={inputClass}
+            />
+            <SubmitButton>Save</SubmitButton>
+          </div>
+          <p className="mt-1.5 text-sm text-slate-600">
+            Everyone sees it, and it&rsquo;s on you to pay it. Leave it blank for no prize. It doesn&rsquo;t carry over to
+            next week.
+          </p>
+        </form>
+      )}
       {pool.is_weekly && isSiteCommissioner(user) && (
         <form
           action={setWeeklyRepeats.bind(null, poolId, !pool.weekly_repeats)}

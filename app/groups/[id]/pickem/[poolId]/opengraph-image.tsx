@@ -1,5 +1,6 @@
 import { ImageResponse } from "next/og";
 import { createServiceClient } from "@/lib/supabase/service";
+import { weeklyOffer } from "@/lib/weekly-logic";
 import { ogCard, OG_SIZE } from "@/lib/og-card";
 
 export const size = OG_SIZE;
@@ -22,7 +23,7 @@ export default async function Image({
     const [{ data: pool }, { data: group }, { count }] = await Promise.all([
       supabase
         .from("pickem_pools")
-        .select("name, lock_at, is_public")
+        .select("*")
         .eq("id", poolId)
         .maybeSingle(),
       supabase.from("groups").select("name").eq("id", id).maybeSingle(),
@@ -34,6 +35,9 @@ export default async function Image({
     if (pool) {
       title = pool.name;
       subtitle = `${pool.is_public ? "Open to anyone" : (group?.name ?? "The Big Board")} · ${count ?? 0} games`;
+      // The offer is what gets the tap, so it goes big.
+      const offer = weeklyOffer(pool);
+      if (offer) [title, subtitle] = [offer, pool.name];
     }
   } catch {
     // Generic card — a missing pool never breaks the preview.

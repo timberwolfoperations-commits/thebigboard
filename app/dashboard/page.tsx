@@ -225,9 +225,10 @@ export default async function Dashboard({
   // The Weekly belongs to everybody, whichever chat happens to host it.
   // Its own query, so nothing breaks before migration 037.
   const { data: weeklyRows } = pickemIds.length
-    ? await supabase.from("pickem_pools").select("id").eq("is_weekly", true).in("id", pickemIds)
+    ? await supabase.from("pickem_pools").select("id, description").eq("is_weekly", true).in("id", pickemIds)
     : { data: [] as any[] };
   const weeklyIds = new Set(((weeklyRows ?? []) as any[]).map((p) => p.id as string));
+  const prizes = new Map(((weeklyRows ?? []) as any[]).map((p) => [p.id as string, String(p.description ?? "").trim()]));
   const ownerOf = (p: any): string => (weeklyIds.has(p.id) ? EVERYONE : p.group_id);
 
   // ---- my entries / picks, bets, poker turns --------------------------------
@@ -350,7 +351,7 @@ export default async function Dashboard({
     });
   }
   for (const p of weeklyInvites) {
-    actions.push({ href: p.href, title: p.name, groupId: EVERYONE, cta: "Make your picks", detail: `${dueLabel(p)}${countLabel(p.id)}` });
+    actions.push({ href: p.href, title: p.name, groupId: EVERYONE, cta: "Make your picks", prize: p.prize, detail: `${dueLabel(p)}${countLabel(p.id)}` });
   }
   for (const p of liveRoster) {
     if (new Date(p.lock_at).getTime() > now && !enteredRoster.has(p.id)) {
@@ -379,6 +380,7 @@ export default async function Dashboard({
         groupId: ownerOf(p),
         cta: picked > 0 ? "Finish picks" : "Make your picks",
         detail: `${total > 1 && picked > 0 ? `${picked} of ${total} picked. ` : ""}${dueLabel(p)}${countLabel(p.id)}`,
+        prize: prizes.get(p.id),
       });
     }
   }
@@ -650,7 +652,7 @@ export default async function Dashboard({
             ? `${ordinal(st.rank)} of ${st.count}`
             : "Playing",
         strong: inFlight && st?.rank != null,
-        note: inFlight && st?.points != null ? `${st.points} ${st.points === 1 ? "pt" : "pts"}` : undefined,
+        note: !inFlight && weeklyIds.has(p.id) ? [prizes.get(p.id), inSoFar(headCounts.get(p.id) ?? 0)].filter(Boolean).join(". ") : inFlight && st?.points != null ? `${st.points} ${st.points === 1 ? "pt" : "pts"}` : undefined,
         live: ld
           ? {
               games: ld.games,

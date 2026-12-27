@@ -105,6 +105,7 @@ export interface OpenPoolCardData {
   info: string; // lock / start line, ET
   href: string;
   lockAt?: string;
+  prize?: string;
   weekly: boolean; // The Weekly: goes to the top of everyone's board
 }
 
@@ -159,8 +160,9 @@ export async function loadOpenPoolDiscovery(
 
   // Its own query: before migration 037 this fails quietly and the rest of
   // the list still loads.
-  const { data: weeklyRows } = await supabase.from("pickem_pools").select("id").eq("is_weekly", true);
+  const { data: weeklyRows } = await supabase.from("pickem_pools").select("id, description").eq("is_weekly", true);
   const weeklyIds = new Set(((weeklyRows ?? []) as any[]).map((p) => p.id));
+  const prizes = new Map(((weeklyRows ?? []) as any[]).map((p) => [p.id, String(p.description ?? "").trim()]));
 
   const hostNames = await loadHostNames(supabase, [
     ...pickemCandidates.map((p) => p.id),
@@ -179,6 +181,7 @@ export async function loadOpenPoolDiscovery(
       info: openLockLabel(p.lock_at),
       href: `/groups/${p.group_id}/pickem/${p.id}`,
       lockAt: p.lock_at,
+      prize: prizes.get(p.id),
       weekly: weeklyIds.has(p.id),
     });
   }

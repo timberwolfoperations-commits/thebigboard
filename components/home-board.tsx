@@ -16,6 +16,7 @@ export interface Move {
   title: string;
   groupId: string;
   cta: string;
+  prize?: string;
   detail: string;
 }
 export interface Row {
@@ -98,6 +99,11 @@ export default function HomeBoard({
                   <span className="mt-1 block font-display text-2xl font-extrabold leading-tight [text-wrap:balance]">
                     {m.title}
                   </span>
+                  {m.prize && (
+                    <span className="mt-1.5 block text-[15px] font-bold">
+                      <span className="bg-[#ffd23f] box-decoration-clone px-1.5 py-0.5">{m.prize}</span>
+                    </span>
+                  )}
                   <span className="mt-1 block text-[15px]">{m.detail}</span>
                 </span>
                 <span className="shrink-0 rounded-md bg-slate-900 px-4 py-3 text-[15px] font-semibold text-white group-hover:bg-slate-700">

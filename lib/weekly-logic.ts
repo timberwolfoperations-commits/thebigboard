@@ -93,3 +93,9 @@ export function bestSource(sources: PickSource[], fillable: ReadonlySet<string>)
     .sort((a, b) => Number(b.isWeekly) - Number(a.isWeekly) || b.count - a.count || a.name.localeCompare(b.name));
   return ranked[0] ?? null;
 }
+
+// The hook on a shared link: "Free pool, $10 prize". Null for ordinary pools.
+export function weeklyOffer(pool: { is_weekly?: boolean | null; description?: string | null }): string | null {
+  if (!pool.is_weekly) return null;
+  return `Free pool, ${String(pool.description ?? "").trim() || "open to anyone"}`;
+}

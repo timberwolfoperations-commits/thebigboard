@@ -124,3 +124,24 @@ export async function copyPicks(poolId: string, sourcePoolId: string) {
   if (error) throw dbError(error);
   revalidatePath(`/groups/${target.group_id}/pickem/${poolId}`);
 }
+
+// What this week's winner gets, in the commissioner's own words. A promise
+// from a person, shown and nothing more: the site never handles money. Kept
+// in the pool's description, which openWeekly leaves blank, so a prize never
+// rolls into next week by itself.
+export async function setWeeklyPrize(poolId: string, formData: FormData) {
+  const { user } = await me();
+  if (!isSiteCommissioner(user)) throw new UserError("Only the site commissioner runs The Weekly.");
+  const prize = String(formData.get("prize") ?? "").replace(/\s+/g, " ").trim();
+  if (prize.length > 80) throw new UserError("Keep the prize under 80 characters.");
+  const { data, error } = await createServiceClient()
+    .from("pickem_pools")
+    .update({ description: prize })
+    .eq("id", poolId)
+    .eq("is_weekly", true)
+    .select("group_id");
+  if (error) throw dbError(error);
+  if (!data?.length) throw new UserError("Pool not found.");
+  revalidatePath("/dashboard");
+  revalidatePath(`/groups/${data[0].group_id}/pickem/${poolId}`);
+}
