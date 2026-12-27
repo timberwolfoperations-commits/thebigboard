@@ -6,6 +6,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { createServiceClient } from "@/lib/supabase/service";
+import { crown } from "@/lib/auto-award";
 import {
   assertCanAdministerForGroup,
   assertCanCreateForGroup,
@@ -438,17 +439,7 @@ export async function awardPickemWinner(poolId: string) {
 
   // Points are written with the service client: players' own database
   // access can't touch winner rows (migration 035).
-  const service = createServiceClient();
-  const { error: werr } = await service
-    .from("pickem_pool_winners")
-    .insert(coWinners.map((r) => ({ pool_id: poolId, user_id: r.user_id, points: 10 })));
-  if (werr) throw dbError(werr);
-
-  const { error } = await service
-    .from("pickem_pools")
-    .update({ winner_user_id: coWinners[0].user_id, winner_points: 10 })
-    .eq("id", poolId);
-  if (error) throw dbError(error);
+  await crown(createServiceClient(), "pickem", poolId, coWinners.map((r) => r.user_id));
 
   revalidatePath(`/groups/${pool.group_id}/pickem/${poolId}`);
   revalidatePath(`/groups/${pool.group_id}`);

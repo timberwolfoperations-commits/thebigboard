@@ -1,6 +1,10 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { redirect } from "next/navigation";
+import { undoAward } from "@/lib/award-actions";
+import { assess } from "@/lib/auto-award";
+import { SETTLE_HOURS } from "@/lib/auto-award-logic";
+import ConfirmButton from "@/components/confirm-button";
 import ShareButton from "@/components/share-button";
 import { poolOpenText, poolRaceText } from "@/lib/chat-copy";
 import { poolShareUrl } from "@/lib/share-url";
@@ -362,6 +366,17 @@ export default async function PoolPage({
   const removeEntry = deleteEntry.bind(null, poolId);
   const savePool = updatePool.bind(null, poolId);
   const awardWinner = awardPoolWinner.bind(null, poolId);
+
+  // Commish only: why this finished pool hasn't settled itself.
+  let settleNote: string | null = null;
+  if (isCommish && locked && allFinal && !pool.winner_user_id && pool.auto_award) {
+    const { verdict } = await assess(supabase, "roster", poolId, new Date());
+    settleNote =
+      verdict.state === "hold"
+        ? verdict.reason
+        : `This settles itself about ${SETTLE_HOURS} hours after the last kickoff, once the stats stop moving. Or do it now.`;
+  }
+
 
   return (
     <div className="space-y-5">
@@ -740,7 +755,7 @@ export default async function PoolPage({
         </Card>
       ) : (
         <>
-          {isCommish && locked && board.length > 0 && (linkedGames.length === 0 || allFinal) && (
+          {(isCommish || pool.winner_user_id) && locked && board.length > 0 && (linkedGames.length === 0 || allFinal) && (
             <div>
               {pool.winner_user_id ? (
                 <Card>
@@ -750,9 +765,22 @@ export default async function PoolPage({
                     </span>
                     <span className="text-slate-500"> · +{pool.winner_points} pts on the lifetime board</span>
                   </p>
+                  {isCommish && pool.auto_award !== undefined && (
+                    <form action={undoAward.bind(null, "roster", poolId)} className="mt-3">
+                      <ConfirmButton
+                        message="Take the win back? The points come off the board until you award it again."
+                        className="rounded-md border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-100 disabled:opacity-60"
+                      >
+                        Undo
+                      </ConfirmButton>
+                    </form>
+                  )}
                 </Card>
               ) : (
                 <Card>
+                  {settleNote && (
+                    <p className="mb-3 text-sm text-slate-600">{settleNote}</p>
+                  )}
                   <form action={awardWinner} className="flex items-center justify-between gap-3">
                     <p className="text-sm text-slate-600">
                       Board&rsquo;s final. Award{" "}

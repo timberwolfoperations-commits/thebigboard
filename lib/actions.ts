@@ -8,6 +8,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { createServiceClient } from "@/lib/supabase/service";
+import { crown } from "@/lib/auto-award";
 import { GRACE_DAYS, AUTO_SETTLE_DAYS, maxPicksPerGame } from "@/lib/config";
 import { MODIFIER_CODES, isModifierCode } from "@/lib/modifiers";
 import { ANIMAL_KEYS } from "@/lib/avatar-keys";
@@ -650,11 +651,7 @@ export async function awardPoolWinner(poolId: string) {
 
   // Points are written with the service client: players' own database
   // access can't touch winner columns (migration 035).
-  const { error } = await createServiceClient()
-    .from("pools")
-    .update({ winner_user_id: winner.userId, winner_points: 10 })
-    .eq("id", poolId);
-  if (error) throw dbError(error);
+  await crown(createServiceClient(), "roster", poolId, [winner.userId]);
 
   revalidatePath(`/groups/${pool.group_id}/pools/${poolId}`);
   revalidatePath(`/groups/${pool.group_id}`);

@@ -149,6 +149,14 @@ first, UI second.
   numbers. Sentence case everywhere, no all-caps labels.
 - **Lines, not boxes.** Lists are rows with rules between them.
 
+## Pools settle themselves
+
+The 15-minute sync crowns a pool's winner once every game is final and 5 hours
+have passed since the last kickoff (`lib/auto-award.ts`). If anything looks off (a
+game with no score, a drafted player with no stats, nobody on the board) it holds
+back and tells the commish why. Undo takes a win back, and that pool then stays in
+the commish's hands.
+
 ## Groups are a filter, not a place
 
 Home (`/dashboard`), Standings (`/standings`) and Start (`/new`) cover every chat
