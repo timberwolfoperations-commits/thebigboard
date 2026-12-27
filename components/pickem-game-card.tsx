@@ -1,13 +1,13 @@
 "use client";
 
-import { useOptimistic } from "react";
-import { Card } from "@/components/ui";
+import { useOptimistic, useState, type CSSProperties } from "react";
+import { crowdLine, teamLook, teamNames, type SidePicks } from "@/lib/pick-look";
 
-// One game row with two team buttons — the shared pick UI every pick'em
-// variant reuses. The tapped team highlights instantly (useOptimistic) while
-// the server write happens in the background, so there's no waiting on the
-// round-trip to see your pick. After kickoff or lock the buttons go dead
-// and the score shows instead.
+// One game as a face-off: two pale sides wearing their team stripes. Your
+// pick fills with that team's colour and takes over; colour always means
+// "picked". The tap shows instantly (useOptimistic) while the save happens
+// behind it. After kickoff the sides go dead and carry the score, and
+// everyone's picks come out.
 //
 // Confidence mode (Top 5 pools): the same two buttons pick a team, and
 // the card grows a 5-to-1 rank row under them. Tapping a team assigns
@@ -26,6 +26,7 @@ export interface PickemCardGame {
   status: string;
   home_score: number | null;
   away_score: number | null;
+  sport?: string | null;
 }
 
 function fmtKickoff(iso: string | null): string {
@@ -49,36 +50,60 @@ export function teamLine(isHome: boolean, spread: number | null): string | null 
   return `${n > 0 ? "+" : "-"}${Math.abs(n)}`;
 }
 
-function TeamButton({
-  gameId,
+function Side({
+  game,
   team,
+  name,
   line,
-  selected,
-  disabled,
+  isHome,
+  score,
+  mine,
+  picked,
+  lost,
+  rank,
+  canPick,
   action,
 }: {
-  gameId: string;
+  game: PickemCardGame;
   team: string;
-  line?: string | null;
-  selected: boolean;
-  disabled: boolean;
+  name: string;
+  line: string | null;
+  isHome: boolean;
+  score: number | null; // null before kickoff
+  mine: boolean;
+  picked: boolean; // I've picked one side or the other
+  lost: boolean;
+  rank: number | null;
+  canPick: boolean;
   action: (formData: FormData) => Promise<void>;
 }) {
+  const look = teamLook(game.sport, team, isHome);
+  const big = score == null ? team : `${team} ${score}`;
+  const faded = picked && !mine;
+  // The faded side is narrow. If there's a line, that's the part to keep.
+  const small = !line ? name : faded ? line : `${name} ${line}`;
+  const size = (faded ? (score == null ? 20 : 17) : 28) * Math.min(1, 6.5 / big.length);
   return (
-    <form action={action} className="flex-1">
-      <input type="hidden" name="game_id" value={gameId} />
+    <form
+      action={action}
+      className={`side ${isHome ? "side-home" : "side-away"} ${mine ? "side-mine" : faded ? "side-faded" : ""}`}
+      style={{ "--fill": look.fill, "--stripe": look.stripe, "--ink": look.text } as CSSProperties}
+    >
+      <input type="hidden" name="game_id" value={game.id} />
       <input type="hidden" name="picked_team" value={team} />
-      <button
-        type="submit"
-        disabled={disabled}
-        className={`flex w-full flex-col items-center rounded-xl border px-3 py-3 text-sm font-bold leading-tight transition ${
-          selected
-          ? "border-[#d3163a] bg-[#d3163a] text-white"
-          : "border-slate-300 bg-white text-slate-800 hover:border-slate-500"
-          } disabled:cursor-not-allowed disabled:opacity-60`}
-      >
-        <span>{team}</span>
-        {line && <span className="mt-0.5 text-xs font-semibold opacity-80">{line}</span>}
+      <button type="submit" disabled={!canPick} aria-pressed={mine}>
+        <span className="min-w-0">
+          <span className={`side-team ${lost ? "side-lost" : ""}`} style={{ "--size": `${size}px` } as CSSProperties}>
+            {big}
+          </span>
+          <span className="side-name">{small}</span>
+        </span>
+        {rank != null && (
+          <span className="side-rank">
+            <span className="sr-only">ranked </span>
+            {rank}
+          </span>
+        )}
       </button>
     </form>
   );
@@ -89,6 +114,7 @@ export default function PickemGameCard({
   myPick,
   canPick,
   reveal,
+  winner,
   spread,
   action,
   confidenceMode,
@@ -102,7 +128,10 @@ export default function PickemGameCard({
   canPick: boolean;
   // Everyone's picks per team, shown once the game has kicked off or the
   // pool has locked (null = keep secret).
-  reveal: { team: string; names: string[] }[] | null;
+  reveal: SidePicks[] | null;
+  // Who took the game once it's final (covered, in a spread pool). Null for
+  // a tie or a push.
+  winner?: string | null;
   // Frozen against-the-spread line (home team's number) for ATS pools;
   // null/omitted = straight-up pool, no line shown.
   spread?: number | null;
@@ -154,42 +183,87 @@ export default function PickemGameCard({
     if (onClear) await onClear(formData);
   }
 
+  const [showNames, setShowNames] = useState(false);
+
   const away = String(game.away_team ?? "").toUpperCase();
   const home = String(game.home_team ?? "").toUpperCase();
   const sel = (optimisticPick ?? "").toUpperCase();
-  const awayLine = teamLine(false, spread ?? null);
-  const homeLine = teamLine(true, spread ?? null);
+  const [awayName, homeName] = teamNames(game.label, away, home);
   const rankSel = optimisticRank ?? null;
+  const final = game.status === "final";
+  const live = game.status === "in_progress";
+  const right = final && sel !== "" && sel === (winner ?? "").toUpperCase();
+  const wrong = final && sel !== "" && Boolean(winner) && !right;
+
+  const status = !sel
+    ? canPick
+      ? "Tap a side"
+      : "No pick"
+    : right
+      ? "You got it"
+      : wrong
+        ? "Missed it"
+        : final
+          ? `${spread != null ? "Push" : "Tie"}, no points`
+          : `You have ${sel === home ? homeName : awayName}`;
+  const crowd = reveal ? crowdLine(reveal) : null;
+
+  const side = (isHome: boolean) => {
+    const team = isHome ? home : away;
+    const mine = sel !== "" && sel === team;
+    return (
+      <Side
+        game={game}
+        team={team}
+        name={isHome ? homeName : awayName}
+        line={teamLine(isHome, spread ?? null)}
+        isHome={isHome}
+        score={final || live ? ((isHome ? game.home_score : game.away_score) ?? 0) : null}
+        mine={mine}
+        picked={sel !== ""}
+        lost={mine && wrong}
+        rank={mine && confidenceMode ? rankSel : null}
+        canPick={canPick}
+        action={pick}
+      />
+    );
+  };
 
   return (
-    <Card>
-      <p className="mb-2 text-center text-xs font-medium text-slate-500">
-        {game.label}
-      </p>
-      <div className="flex items-center gap-2">
-        <TeamButton
-          gameId={game.id}
-          team={away}
-          line={awayLine}
-          selected={sel === away && away !== ""}
-          disabled={!canPick}
-          action={pick}
-        />
-        <span className="shrink-0 text-xs font-semibold text-slate-500">@</span>
-        <TeamButton
-          gameId={game.id}
-          team={home}
-          line={homeLine}
-          selected={sel === home && home !== ""}
-          disabled={!canPick}
-          action={pick}
-        />
+    <div>
+      <div className="flex h-[84px]">
+        {side(false)}
+        {side(true)}
       </div>
-      {confidenceMode && sel && (
-        <div className="mt-2 flex items-center justify-center gap-1.5">
-          <span className="mr-1 text-xs font-semibold text-slate-500">
-            Rank
-          </span>
+      <div className="mt-1.5 flex flex-wrap justify-between gap-x-4 text-sm text-slate-600">
+        <span className="font-bold text-slate-900">
+          {live && <span className="text-accent">Live </span>}
+          {status}
+        </span>
+        {!final && !live && <span>{fmtKickoff(game.starts_at)} ET</span>}
+        {crowd && (
+          <button
+            type="button"
+            aria-expanded={showNames}
+            onClick={() => setShowNames(!showNames)}
+            className="-my-1 py-1 text-left underline decoration-slate-300 underline-offset-4 hover:decoration-slate-600"
+          >
+            {crowd}
+          </button>
+        )}
+      </div>
+      {showNames && reveal && (
+        <div className="mt-1 text-sm text-slate-600">
+          {reveal.map((r) => (
+            <p key={r.team}>
+              <span className="font-bold text-slate-900">{r.team}</span> {r.names.join(", ")}
+            </p>
+          ))}
+        </div>
+      )}
+      {confidenceMode && sel && canPick && (
+        <div className="mt-1.5 flex items-center gap-1 min-[360px]:gap-1.5">
+          <span className="mr-1 whitespace-nowrap text-sm text-slate-600">How sure?</span>
           {[5, 4, 3, 2, 1].map((r) => {
             const takenElsewhere = (usedRanks ?? []).includes(r) && rankSel !== r;
             return (
@@ -199,24 +273,23 @@ export default function PickemGameCard({
                 <input type="hidden" name="confidence" value={r} />
                 <button
                   type="submit"
-                  disabled={!canPick || takenElsewhere}
-                  className={`h-8 w-8 rounded-full text-sm font-bold transition ${
-                    rankSel === r
-                    ? "bg-[#d3163a] text-white"
-                    : "border border-slate-300 bg-white text-slate-700 hover:border-slate-500"
-                    } disabled:cursor-not-allowed disabled:opacity-40`}
+                  disabled={takenElsewhere}
+                  aria-pressed={rankSel === r}
+                  className={`h-8 w-7 rounded-md min-[360px]:h-9 min-[360px]:w-9 text-sm font-bold transition ${
+                    rankSel === r ? "bg-slate-900 text-white" : "bg-slate-100 text-slate-900 hover:bg-slate-200"
+                  } disabled:cursor-not-allowed disabled:opacity-35`}
                 >
                   {r}
                 </button>
               </form>
             );
           })}
-          {canPick && onClear && (
-            <form action={clear} className="ml-1">
+          {onClear && (
+            <form action={clear} className="ml-auto">
               <input type="hidden" name="game_id" value={game.id} />
               <button
                 type="submit"
-                className="rounded-full px-2 py-1 text-xs font-semibold text-slate-500 hover:text-red-600"
+                className="px-1 py-1 text-sm font-semibold text-slate-600 underline-offset-4 hover:underline"
               >
                 Remove
               </button>
@@ -224,34 +297,6 @@ export default function PickemGameCard({
           )}
         </div>
       )}
-      <p className="mt-2 text-center text-xs text-slate-500">
-        {game.status === "final" ? (
-          <span className="font-semibold text-slate-700">
-            {away} {game.away_score ?? 0} – {game.home_score ?? 0} {home} · final
-          </span>
-        ) : game.status === "in_progress" ? (
-          <span className="font-semibold text-red-600">
-            live: {away} {game.away_score ?? 0} – {game.home_score ?? 0} {home}
-          </span>
-        ) : (
-          <span>
-            {fmtKickoff(game.starts_at)} ET
-            {optimisticPick && canPick && <span className="text-slate-500"> · tap to change</span>}
-            {optimisticPick && !canPick && <span className="text-slate-500"> · locked</span>}
-          </span>
-        )}
-      </p>
-      {reveal && reveal.length > 0 && (
-        <div className="mt-2 border-t border-slate-100 pt-2">
-          {reveal.map((r) => (
-            <p key={r.team} className="py-0.5 text-center text-xs text-slate-500">
-              <span className="font-bold text-slate-900">{r.team}</span>
-              {" — "}
-              {r.names.join(", ")}
-            </p>
-          ))}
-        </div>
-      )}
-    </Card>
+    </div>
   );
 }

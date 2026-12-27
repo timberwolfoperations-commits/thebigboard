@@ -39,7 +39,7 @@ export interface PickemRow {
 // (a full confidence card is 5 picks, not one per game).
 export const CONFIDENCE_PICK_COUNT = 5;
 
-function gameWinner(g: PickemGame): string | null {
+export function gameWinner(g: PickemGame): string | null {
   if (g.status !== "final" || g.home_score == null || g.away_score == null) return null;
   const home = String(g.home_team ?? "").toUpperCase();
   const away = String(g.away_team ?? "").toUpperCase();
@@ -53,7 +53,7 @@ function gameWinner(g: PickemGame): string | null {
 // the away score, away covers when it falls short; landing exactly on
 // the number is a push — nobody scores, same as a tie above. A game
 // whose line never posted (null snapshot) grades straight up instead.
-function coveringTeam(g: PickemGame, homeSpread: number | null): string | null {
+export function coveringTeam(g: PickemGame, homeSpread: number | null): string | null {
   if (g.status !== "final" || g.home_score == null || g.away_score == null) return null;
   if (homeSpread == null) return gameWinner(g);
   const home = String(g.home_team ?? "").toUpperCase();

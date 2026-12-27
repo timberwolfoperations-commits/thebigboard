@@ -5,7 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { createServiceClient } from "@/lib/supabase/service";
 import { SignInButton } from "@/components/AuthButtons";
 import { savePickemPick, savePropPick, setPickemLines, awardPickemWinner, scratchPickemPool, getRecentPropPlayers, getCopyableLinePools, saveConfidencePick, clearPickemPick } from "@/lib/pickem-actions";
-import { computePickemLeaderboard, CONFIDENCE_PICK_COUNT } from "@/lib/pickem-scoring";
+import { computePickemLeaderboard, CONFIDENCE_PICK_COUNT, coveringTeam, gameWinner } from "@/lib/pickem-scoring";
 import { getAvatarMap } from "@/lib/avatars";
 import { Avatar } from "@/components/Avatar";
 import { PROP_STAT_LABELS } from "@/lib/prop-stats";
@@ -16,6 +16,7 @@ import { undoAward } from "@/lib/award-actions";
 import { assess } from "@/lib/auto-award";
 import { SETTLE_HOURS } from "@/lib/auto-award-logic";
 import { copyPicks, setWeeklyRepeats } from "@/lib/weekly-actions";
+import type { SidePicks } from "@/lib/pick-look";
 import { bestSource, type PickSource } from "@/lib/weekly-logic";
 import { joinOpenPool } from "@/lib/open-pool-actions";
 import { isSiteCommissioner } from "@/lib/commissioner";
@@ -261,24 +262,25 @@ export default async function PickemPoolPage({
   // Everyone's picks, revealed per the rule above — the trash-talk view.
   // Kept secret until a game starts so nobody can copy a live pick.
   // Ordered away-team first to match the button layout.
-  const revealByGame = new Map<string, { team: string; names: string[] }[]>();
+  const revealByGame = new Map<string, SidePicks[]>();
   if ((locked || anyStarted) && gameList.length > 0) {
     const { data: allPicks } = await supabase
       .from("pickem_picks")
-      .select("game_id, picked_team, confidence, profiles(display_name)")
+      .select("user_id, game_id, picked_team, confidence, profiles(display_name)")
       .eq("pool_id", poolId);
-    const byGame = new Map<string, Map<string, string[]>>();
+    const byGame = new Map<string, Map<string, { label: string; name: string; me: boolean }[]>>();
     for (const p of (allPicks ?? []) as any[]) {
       const team = String(p.picked_team ?? "").toUpperCase();
       // Confidence pools reveal the rank with the name — "Big Red (5)"
       // — so the board shows who was most sure, not just who picked it.
-      const name =
-        (p.profiles?.display_name ?? "Player") +
+      const name = (p.profiles?.display_name ?? "Player") as string;
+      const label =
+        name +
         (isConfidence && p.confidence != null ? ` (${p.confidence})` : "");
       if (!byGame.has(p.game_id)) byGame.set(p.game_id, new Map());
       const m = byGame.get(p.game_id)!;
       if (!m.has(team)) m.set(team, []);
-      m.get(team)!.push(name);
+      m.get(team)!.push({ label, name, me: p.user_id === user.id });
     }
     for (const g of gameList) {
       const m = byGame.get(g.id);
@@ -287,10 +289,10 @@ export default async function PickemPoolPage({
       const home = String(g.home_team ?? "").toUpperCase();
       const ordered = [away, home]
         .filter((t, i, a) => t !== "" && a.indexOf(t) === i)
-        .map((t) => ({ team: t, names: (m.get(t) ?? []).slice().sort() }))
+        .map((t) => ({ team: t, names: (m.get(t) ?? []).map((p) => p.label).sort(), who: m.get(t) ?? [] }))
         .filter((r) => r.names.length > 0);
-      for (const [t, names] of m) {
-        if (t !== away && t !== home) ordered.push({ team: t, names: names.slice().sort() });
+      for (const [t, who] of m) {
+        if (t !== away && t !== home) ordered.push({ team: t, names: who.map((p) => p.label).sort(), who });
       }
       revealByGame.set(g.id, ordered);
     }
@@ -637,7 +639,14 @@ export default async function PickemPoolPage({
       </div>
     ) : (
       <div>
-        <SectionTitle>{locked ? "The games" : "Make your picks"}</SectionTitle>
+        <div className="flex items-baseline justify-between gap-4">
+          <SectionTitle>{locked ? "The games" : "Make your picks"}</SectionTitle>
+          {!locked && !isConfidence && gameList.length > 0 && (
+            <span className="text-[15px] font-semibold">
+              {myPickByGame.size >= gameList.length ? `All ${gameList.length} in` : `${myPickByGame.size} of ${gameList.length}`}
+            </span>
+          )}
+        </div>
         {isConfidence && !locked && (
           <p className="mb-3 text-sm text-slate-600">
             Your Top 5:{" "}
@@ -663,13 +672,16 @@ export default async function PickemPoolPage({
             <SubmitButton>Use my picks</SubmitButton>
           </form>
         )}
-        <div className="space-y-3">
+        <div className="space-y-5">
           {gameList.map((g: any) => (
             <PickemGameCard
               key={g.id}
               game={g}
               myPick={myPickByGame.get(g.id) ?? null}
               canPick={!locked && new Date(g.starts_at).getTime() > Date.now()}
+              winner={
+                g.status !== "final" ? null : useSpread ? coveringTeam(g, spreadByGame.get(g.id) ?? null) : gameWinner(g)
+              }
               reveal={locked || gameStarted(g) ? revealByGame.get(g.id) ?? [] : null}
               spread={useSpread ? (spreadByGame.get(g.id) ?? null) : null}
               action={savePick}
