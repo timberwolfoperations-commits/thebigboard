@@ -38,6 +38,7 @@ export default async function NewPage({
         canRun: !COMMISSIONER_LOCKDOWN || boss || g.role === "admin",
       }))}
       initial={known(group) ?? known(last) ?? groups[0]?.id ?? null}
+      boss={boss}
       canCreateGroup={!COMMISSIONER_LOCKDOWN || boss}
     />
   );

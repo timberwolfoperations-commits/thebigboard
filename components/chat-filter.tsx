@@ -13,14 +13,17 @@ export default function ChatFilter({
   value,
   onChange,
   waiting = {},
+  min = 2,
 }: {
   chats: Chat[];
   value: string | null;
   onChange: (id: string | null) => void;
   // How many things in each chat are waiting on you.
   waiting?: Record<string, number>;
+  // Fewest chats worth showing a filter for.
+  min?: number;
 }) {
-  if (chats.length < 2) return null;
+  if (chats.length < min) return null;
   const base =
     "relative flex h-11 shrink-0 items-center gap-2 rounded-md px-3.5 text-[15px] font-semibold text-slate-900 transition-transform active:scale-95";
   return (

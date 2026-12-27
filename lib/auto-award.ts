@@ -2,6 +2,7 @@ import { UserError, dbError } from "./user-error";
 import { settleVerdict, type SettleGame, type Verdict } from "./auto-award-logic";
 import { computePickemLeaderboard } from "./pickem-scoring";
 import { computeEntryScores } from "./pool-scoring";
+import { chatWinners } from "./weekly-logic";
 
 // Crowning a winner, in one place: the Award button and the sweep both land
 // here, so they can't disagree about who won. Always pass the service client.
@@ -30,12 +31,38 @@ export async function crown(service: any, kind: PoolKind, poolId: string, userId
         userIds.map((user_id) => ({ pool_id: poolId, user_id, points: POINTS })),
         { onConflict: "pool_id,user_id" }
       );
-    if (werr) {
+    const cerr = werr ?? (await crownChats(service, poolId));
+    if (cerr) {
       // Don't leave a pool half crowned.
+      await service.from("pickem_pool_winners").delete().eq("pool_id", poolId);
       await service.from(TABLE[kind]).update({ winner_user_id: null }).eq("id", poolId);
-      throw dbError(werr);
+      throw dbError(cerr);
     }
   }
+}
+
+// The Weekly: the best score inside each chat takes the points there.
+// Returns an error to roll back on, or null.
+async function crownChats(service: any, poolId: string): Promise<{ message: string; code?: string } | null> {
+  const { data: weekly } = await service
+    .from("pickem_pools")
+    .select("id")
+    .eq("id", poolId)
+    .eq("is_weekly", true)
+    .maybeSingle();
+  if (!weekly) return null;
+  const board = await computePickemLeaderboard(service, poolId);
+  const { data: members, error } = await service
+    .from("group_members")
+    .select("group_id, user_id")
+    .in("user_id", board.map((r) => r.user_id));
+  if (error) return error;
+  const rows = chatWinners(board, (members ?? []) as any[]).map((w) => ({ ...w, pool_id: poolId, points: POINTS }));
+  if (rows.length === 0) return null;
+  const { error: werr } = await service
+    .from("pickem_chat_winners")
+    .upsert(rows, { onConflict: "pool_id,group_id,user_id" });
+  return werr ?? null;
 }
 
 // Where a pool stands: who'd win, and whether it may settle itself.

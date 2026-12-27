@@ -50,6 +50,8 @@ export async function undoAward(kind: PoolKind, poolId: string) {
   if (kind === "pickem") {
     const { error } = await service.from("pickem_pool_winners").delete().eq("pool_id", poolId);
     if (error) throw dbError(error);
+    // Not an error worth stopping for before migration 037.
+    await service.from("pickem_chat_winners").delete().eq("pool_id", poolId);
   }
   const { error } = await service
     .from(table)

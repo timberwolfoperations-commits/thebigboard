@@ -157,6 +157,14 @@ game with no score, a drafted player with no stats, nobody on the board) it hold
 back and tells the commish why. Undo takes a win back, and that pool then stays in
 the commish's hands.
 
+## The Weekly
+
+One NFL pick'em a week, open to everyone (`lib/weekly.ts`, migration 037). It's an
+ordinary open pool with `is_weekly` set: the sync opens next week's game the morning
+after the last one ends, and brings last week's guests along. The best score in each
+chat takes 10 points there (`pickem_chat_winners`). `copyPicks` fills any pool from
+picks already made elsewhere; every pool keeps its own copy.
+
 ## Groups are a filter, not a place
 
 Home (`/dashboard`), Standings (`/standings`) and Start (`/new`) cover every chat

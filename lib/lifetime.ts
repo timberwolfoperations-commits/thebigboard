@@ -26,6 +26,10 @@ export interface LifetimeSources {
   pokerWinners: { user_id: string; points: number }[];
   seasonWinners: { user_id: string; points: number }[];
   seasonPoolIds: ReadonlySet<string>;
+  // The Weekly pays per chat (migration 037): these rows count, and the
+  // weekly pools' own overall crowns don't, or the host group would pay twice.
+  chatWinners?: { user_id: string; points: number }[];
+  weeklyPoolIds?: ReadonlySet<string>;
 }
 
 // Pure merge of the six winner sources into the lifetime map — split
@@ -47,9 +51,10 @@ export function tallyLifetimeSources(
   for (const w of sources.pickemWinners) {
     // Season-internal weekly win: the season page counts it, the
     // group lifetime board does not.
-    if (sources.seasonPoolIds.has(w.pool_id)) continue;
+    if (sources.seasonPoolIds.has(w.pool_id) || sources.weeklyPoolIds?.has(w.pool_id)) continue;
     add(w.user_id, w.points);
   }
+  for (const w of sources.chatWinners ?? []) add(w.user_id, w.points);
   for (const w of sources.quizWinners) add(w.user_id, w.points);
   for (const w of sources.pokerWinners) add(w.user_id, w.points);
   // Season champions bank once, when the season is awarded — the
@@ -79,6 +84,8 @@ export async function getGroupLifetime(
     { data: pokerWinners },
     { data: seasonRounds },
     { data: seasonWinners },
+    { data: chatWinners },
+    { data: weeklyPools },
   ] = await Promise.all([
     supabase
       .from("bets")
@@ -110,6 +117,9 @@ export async function getGroupLifetime(
       .from("pickem_season_winners")
       .select("user_id, points, pickem_seasons!inner(group_id)")
       .eq("pickem_seasons.group_id", groupId),
+    // Both come back empty until migration 037 has run.
+    supabase.from("pickem_chat_winners").select("user_id, points").eq("group_id", groupId),
+    supabase.from("pickem_pools").select("id").eq("group_id", groupId).eq("is_weekly", true),
   ]);
 
   return tallyLifetimeSources({
@@ -119,6 +129,8 @@ export async function getGroupLifetime(
     quizWinners: (quizWinners ?? []) as LifetimeSources["quizWinners"],
     pokerWinners: (pokerWinners ?? []) as LifetimeSources["pokerWinners"],
     seasonWinners: (seasonWinners ?? []) as LifetimeSources["seasonWinners"],
+    chatWinners: (chatWinners ?? []) as { user_id: string; points: number }[],
+    weeklyPoolIds: new Set(((weeklyPools ?? []) as any[]).map((p) => p.id as string)),
     seasonPoolIds: new Set(
       ((seasonRounds ?? []) as any[]).map((r) => r.pool_id as string)
     ),

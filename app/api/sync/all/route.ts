@@ -6,6 +6,7 @@ import { syncCbb } from "@/lib/cbb-sync";
 import { createServiceClient } from "@/lib/supabase/service";
 import { sweepAllTables } from "@/lib/poker/server";
 import { sweepAutoAwards } from "@/lib/auto-award";
+import { sweepWeekly } from "@/lib/weekly";
 import { sweepPoolPushes } from "@/lib/pool-push";
 
 // One cron job for every sport. Vercel Hobby allows a single daily cron,
@@ -50,6 +51,13 @@ export async function GET(req: Request) {
     } catch (e: any) {
       autoAward = { error: e?.message ?? "auto-award sweep failed" };
     }
+    // The Weekly opens its next week. Fail-soft like the rest.
+    let weekly: unknown;
+    try {
+      weekly = await sweepWeekly(createServiceClient(), new Date());
+    } catch (e: any) {
+      weekly = { error: e?.message ?? "weekly sweep failed" };
+    }
     // Pool push (phase 1) rides the same tick: missing-picks reminders
     // and pool-final results for pick'em. Same fail-soft rule as poker,
     // plus sweepPoolPushes itself swallows per-pool errors — and a
@@ -60,7 +68,7 @@ export async function GET(req: Request) {
     } catch (e: any) {
       poolPush = { error: e?.message ?? "pool push sweep failed" };
     }
-    return NextResponse.json({ ok: true, nfl, mlb, cfb, cbb, poker, autoAward, poolPush });
+    return NextResponse.json({ ok: true, nfl, mlb, cfb, cbb, poker, autoAward, weekly, poolPush });
   } catch (e: any) {
     return NextResponse.json({ ok: false, error: e?.message ?? "sync failed" }, { status: 500 });
   }

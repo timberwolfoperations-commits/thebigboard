@@ -93,7 +93,7 @@ export default function HomeBoard({
                 style={{ background: colors[m.groupId]?.color ?? "var(--color-slate-100)" }}
               >
                 <span className="min-w-0">
-                  <span className="block text-sm font-semibold">{colors[m.groupId]?.name ?? "Open pool"}</span>
+                  <span className="block text-sm font-semibold">{colors[m.groupId]?.name ?? "Everyone"}</span>
                   <span className="mt-1 block font-display text-2xl font-extrabold leading-tight [text-wrap:balance]">
                     {m.title}
                   </span>

@@ -7,6 +7,7 @@ import { inputClass, SubmitButton } from "@/components/ui";
 import type { Chat } from "@/components/chat-filter";
 
 const GAMES = [
+  { path: "pickem/weekly", title: "The Weekly", desc: "One NFL pick'em for everybody, every week", boss: true },
   { path: "bets/new", title: "Bet", desc: "You against them, on anything", anyone: true },
   { path: "pickem/new", title: "Pick'em", desc: "Pick winners, or over and under on players" },
   { path: "pools/new", title: "Roster pool", desc: "Pick players under a salary cap" },
@@ -19,14 +20,16 @@ export default function StartPicker({
   chats,
   initial,
   canCreateGroup,
+  boss,
 }: {
   chats: (Chat & { canRun: boolean })[];
   initial: string | null;
   canCreateGroup: boolean;
+  boss: boolean;
 }) {
   const [id, setId] = useState(initial);
   const chat = chats.find((c) => c.id === id) ?? null;
-  const games = GAMES.filter((g) => g.anyone || chat?.canRun);
+  const games = GAMES.filter((g) => (g.boss ? boss : g.anyone || chat?.canRun));
 
   return (
     <div className="space-y-9">

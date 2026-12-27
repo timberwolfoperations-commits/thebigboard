@@ -15,9 +15,15 @@ import PickemGameCard from "@/components/pickem-game-card";
 import { undoAward } from "@/lib/award-actions";
 import { assess } from "@/lib/auto-award";
 import { SETTLE_HOURS } from "@/lib/auto-award-logic";
+import { copyPicks, setWeeklyRepeats } from "@/lib/weekly-actions";
+import { bestSource, type PickSource } from "@/lib/weekly-logic";
+import { joinOpenPool } from "@/lib/open-pool-actions";
+import { isSiteCommissioner } from "@/lib/commissioner";
+import { colorOf, groupColors } from "@/lib/group-colors";
+import ChatBoard from "@/components/chat-board";
 import ShareButton from "@/components/share-button";
 import { poolOpenText, poolRaceText } from "@/lib/chat-copy";
-import { poolShareUrl } from "@/lib/share-url";
+import { poolShareUrl, siteUrl } from "@/lib/share-url";
 import ConfirmButton from "@/components/confirm-button";
 import PropCard from "@/components/prop-card";
 import PropLinesEditor, { type PropLineDraft } from "@/components/prop-lines-editor";
@@ -171,6 +177,35 @@ export default async function PickemPoolPage({
     .eq("user_id", user.id)
     .maybeSingle();
   const isMember = Boolean(membership);
+
+  // An open pool, tapped from a chat by somebody who hasn't joined. The
+  // games are hidden from them until they do, so say what this is and let
+  // them in with one tap.
+  if (!isMember && pool.is_public) {
+    const { data: guest } = await supabase
+      .from("pool_guests")
+      .select("id")
+      .eq("pool_type", "pickem")
+      .eq("pool_id", poolId)
+      .eq("user_id", user.id)
+      .maybeSingle();
+    if (!guest) {
+      const over = new Date(pool.lock_at).getTime() <= Date.now();
+      return (
+        <div className="py-4">
+          <h1 className="font-display text-[2.6rem] font-extrabold leading-none [text-wrap:balance]">{pool.name}</h1>
+          <p className="mt-3 text-lg text-slate-600">
+            {over
+              ? "This one has locked, but you can still see how it went."
+              : `Free to play, open to anyone. Each game locks at kickoff, the last one ${fmtLock(pool.lock_at)} ET.`}
+          </p>
+          <form action={joinOpenPool.bind(null, "pickem", poolId)} className="mt-6">
+            <SubmitButton>{over ? "See the board" : "I'm in"}</SubmitButton>
+          </form>
+        </div>
+      );
+    }
+  }
 
   const { data: links } = await supabase
     .from("pickem_pool_games")
@@ -438,7 +473,90 @@ export default async function PickemPoolPage({
     }
   }
 
-  const leaderboardSection = (
+  // Open pools: one board, narrowed by chat.
+  const isOpenPool = Boolean(pool.is_public);
+  const anyDecided = gameList.some((g: any) => g.status !== "scheduled");
+  let openBoard: React.ReactNode = null;
+  if (isOpenPool) {
+    const colors = groupColors(myGroups.map((g) => g.id).reverse());
+    const { data: people } = myGroups.length
+      ? await supabase
+          .from("group_members")
+          .select("group_id, user_id, profiles(display_name)")
+          .in("group_id", myGroups.map((g) => g.id))
+      : { data: [] as any[] };
+    openBoard = (
+      <ChatBoard
+        me={user.id}
+        pool={pool.name}
+        lock={fmtLock(pool.lock_at)}
+        url={await siteUrl(`/groups/${id}/pickem/${poolId}`)}
+        phase={allFinal ? "final" : anyDecided ? "race" : "open"}
+        imageBase={`/api/results?kind=pickem&pool=${poolId}`}
+        rows={board.map((r) => ({
+          id: r.user_id,
+          name: r.display_name,
+          animal: avatars.get(r.user_id) ?? null,
+          points: r.points,
+          correct: r.correct,
+          decided: r.total_decided,
+        }))}
+        chats={myGroups
+          .map((g) => ({
+            id: g.id,
+            name: g.name,
+            color: colorOf(colors, g.id),
+            members: ((people ?? []) as any[])
+              .filter((m) => m.group_id === g.id)
+              .map((m) => ({ id: m.user_id as string, name: (m.profiles?.display_name as string) ?? "Player" })),
+          }))
+          .filter((c) => c.members.length > 1)}
+      />
+    );
+  }
+
+  // Already picked some of these games in another pool? Offer to bring
+  // those picks over. A Top 5 pool needs ranks, so only another Top 5 fits.
+  let source: ReturnType<typeof bestSource> = null;
+  if (!locked && !isOverUnder) {
+    const fillable = new Set<string>(
+      gameList.filter((g: any) => !gameStarted(g) && !myPickByGame.has(g.id)).map((g: any) => g.id)
+    );
+    const room = !isConfidence || (myPicks?.length ?? 0) < CONFIDENCE_PICK_COUNT;
+    if (fillable.size > 0 && room) {
+      const { data: elsewhere } = await supabase
+        .from("pickem_picks")
+        .select("pool_id, game_id, confidence, pickem_pools(*)")
+        .eq("user_id", user.id)
+        .neq("pool_id", poolId)
+        .in("game_id", [...fillable]);
+      const usedRanks = new Set(myRankByGame.values());
+      const byPool = new Map<string, PickSource>();
+      for (const p of (elsewhere ?? []) as any[]) {
+        if (!p.pickem_pools) continue;
+        if (isConfidence && (p.confidence == null || usedRanks.has(Number(p.confidence)))) continue;
+        const s: PickSource = byPool.get(p.pool_id) ?? {
+          poolId: p.pool_id,
+          name: p.pickem_pools.name,
+          isWeekly: Boolean(p.pickem_pools.is_weekly),
+          gameIds: [],
+        };
+        s.gameIds.push(p.game_id);
+        byPool.set(p.pool_id, s);
+      }
+      source = bestSource([...byPool.values()], fillable);
+    }
+  }
+
+  const unpicked = isOverUnder
+    ? 0
+    : isConfidence
+      ? CONFIDENCE_PICK_COUNT - (myPicks?.length ?? 0)
+      : gameList.filter((g: any) => !gameStarted(g) && !myPickByGame.has(g.id)).length;
+  // Once games are under way and your card is done, the race goes on top.
+  const raceFirst = locked || (anyStarted && unpicked === 0);
+
+  const leaderboardSection = openBoard ?? (
     <div>
       <SectionTitle>Leaderboard</SectionTitle>
       {board.length === 0 ? (
@@ -531,6 +649,20 @@ export default async function PickemPoolPage({
               " — tap a team to pick it, then set its rank"}
           </p>
         )}
+        {source && (
+          <form
+            action={copyPicks.bind(null, poolId, source.poolId)}
+            className="mb-4 flex items-center justify-between gap-4 rounded-md bg-slate-100 p-4"
+          >
+            <p className="text-[15px]">
+              <span className="font-semibold">
+                You already picked {source.count} {source.count === 1 ? "game" : "games"} in {source.name}.
+              </span>{" "}
+              Use the same picks here? You can change any of them after.
+            </p>
+            <SubmitButton>Use my picks</SubmitButton>
+          </form>
+        )}
         <div className="space-y-3">
           {gameList.map((g: any) => (
             <PickemGameCard
@@ -619,12 +751,13 @@ export default async function PickemPoolPage({
             </Link>
           </p>
         )}
-        {share && (
+        {share && !isOpenPool && (
           <div className="mt-3">
             <ShareButton
               text={share.text}
               url={share.url}
               label={locked ? "Send the board to the chat" : "Rally the chat"}
+              imageUrl={locked && anyDecided && board.length > 0 ? `/api/results?kind=pickem&pool=${poolId}` : undefined}
             />
           </div>
         )}
@@ -632,12 +765,32 @@ export default async function PickemPoolPage({
 
       {/* While picks are open the picks come first: that's what people
           tapped the link in the chat to do. Once it locks, the race does. */}
-      {locked ? leaderboardSection : picksSection}
-      {locked ? picksSection : leaderboardSection}
+      {raceFirst ? leaderboardSection : picksSection}
+      {raceFirst ? picksSection : leaderboardSection}
       <Card>
         <SectionTitle>How it works</SectionTitle>
         <p className="whitespace-pre-wrap text-sm text-slate-700">{howItWorks}</p>
+        {pool.is_weekly && (
+          <p className="mt-3 text-sm text-slate-700">
+            You&rsquo;re playing everyone, and your own chats at the same time. The best score in each chat takes 10
+            points on that chat&rsquo;s board. Every game locks at its own kickoff, so you can still join midweek.
+          </p>
+        )}
       </Card>
+
+      {pool.is_weekly && isSiteCommissioner(user) && (
+        <form
+          action={setWeeklyRepeats.bind(null, poolId, !pool.weekly_repeats)}
+          className="flex items-center justify-between gap-4 border-y border-slate-200 py-3"
+        >
+          <p className="text-[15px] text-slate-700">
+            {pool.weekly_repeats
+              ? "Next week's game opens by itself the morning after this one ends."
+              : "This is the last one. Next week won't open by itself."}
+          </p>
+          <SubmitButton>{pool.weekly_repeats ? "Stop repeating" : "Keep it going"}</SubmitButton>
+        </form>
+      )}
 
       {(isCommish || pool.winner_user_id || pool.scratched) && locked && gameList.length > 0 && (
         <div>

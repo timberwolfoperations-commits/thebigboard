@@ -120,7 +120,10 @@ export default async function Dashboard({
   // into the member pool lists below, so every downstream section
   // (needs-action, happening, settled) treats them exactly like member
   // pools.
-  const openPoolCards = await loadOpenPoolDiscovery(supabase, user.id, groupIds);
+  const discovered = await loadOpenPoolDiscovery(supabase, user.id, groupIds);
+  // The Weekly isn't something to discover, it's everybody's next move.
+  const weeklyInvites = discovered.filter((p) => p.weekly);
+  const openPoolCards = discovered.filter((p) => !p.weekly);
   const myGuests = await loadMyGuestPoolIds(supabase, user.id);
 
   // ---- pools across visible groups -----------------------------------------
@@ -318,12 +321,15 @@ export default async function Dashboard({
         : `Hand ${t.handNo}, you're on the clock`,
     });
   }
+  for (const p of weeklyInvites) {
+    actions.push({ href: p.href, title: p.name, groupId: p.groupId, cta: "Make your picks", detail: p.info });
+  }
   for (const p of liveRoster) {
     if (new Date(p.lock_at).getTime() > now && !enteredRoster.has(p.id)) {
       actions.push({
         href: `/groups/${p.group_id}/pools/${p.id}`,
         title: p.name,
-      groupId: p.group_id,
+        groupId: p.group_id,
         cta: "Enter pool",
         detail: lockLabel(p.lock_at),
       });
@@ -342,7 +348,7 @@ export default async function Dashboard({
       actions.push({
         href: `/groups/${p.group_id}/pickem/${p.id}`,
         title: p.name,
-      groupId: p.group_id,
+        groupId: p.group_id,
         cta: picked > 0 ? "Finish picks" : "Make your picks",
         detail: `${total > 1 && picked > 0 ? `${picked} of ${total} picked. ` : ""}${lockLabel(p.lock_at)}`,
       });
@@ -382,7 +388,7 @@ export default async function Dashboard({
         actions.push({
           href: `/groups/${p.group_id}/survivor/${p.id}`,
           title: p.name,
-      groupId: p.group_id,
+          groupId: p.group_id,
           cta: "Join survivor",
           detail: `Starts week ${p.start_week}, ${st.entries.length} in`,
         });
@@ -393,7 +399,7 @@ export default async function Dashboard({
       actions.push({
         href: `/groups/${p.group_id}/survivor/${p.id}`,
         title: p.name,
-      groupId: p.group_id,
+        groupId: p.group_id,
         cta: "Make your pick",
         detail: `Week ${st.currentWeek} pick due, ${st.aliveCount} alive`,
       });

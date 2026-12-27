@@ -104,6 +104,7 @@ export interface OpenPoolCardData {
   format: "pickem" | "over_under" | "survivor";
   info: string; // lock / start line, ET
   href: string;
+  weekly: boolean; // The Weekly: goes to the top of everyone's board
 }
 
 // Public pools this user can still discover: not a member of the host
@@ -155,6 +156,11 @@ export async function loadOpenPoolDiscovery(
     enteredSurvivor = new Set(((entries ?? []) as any[]).map((e) => e.pool_id));
   }
 
+  // Its own query: before migration 037 this fails quietly and the rest of
+  // the list still loads.
+  const { data: weeklyRows } = await supabase.from("pickem_pools").select("id").eq("is_weekly", true);
+  const weeklyIds = new Set(((weeklyRows ?? []) as any[]).map((p) => p.id));
+
   const hostNames = await loadHostNames(supabase, [
     ...pickemCandidates.map((p) => p.id),
     ...survivorCandidates.map((p) => p.id),
@@ -171,6 +177,7 @@ export async function loadOpenPoolDiscovery(
       format: p.variant === "over_under" ? "over_under" : "pickem",
       info: openLockLabel(p.lock_at),
       href: `/groups/${p.group_id}/pickem/${p.id}`,
+      weekly: weeklyIds.has(p.id),
     });
   }
   // First kickoffs are independent per candidate pool — fetch in
@@ -195,6 +202,7 @@ export async function loadOpenPoolDiscovery(
       format: "survivor",
       info: survivorStartLabel(p.start_week, firstKickoff),
       href: `/groups/${p.group_id}/survivor/${p.id}`,
+      weekly: false,
     });
   });
   return cards;

@@ -406,6 +406,7 @@ export default async function PoolPage({
             <ShareButton
               text={shareText}
               url={shareUrl}
+              imageUrl={locked && anyScored && linkedGames.length > 0 ? `/api/results?kind=roster&pool=${poolId}` : undefined}
               label={locked ? "Send the board to the chat" : "Rally the chat"}
             />
           </div>
