@@ -22,7 +22,7 @@ export default async function Image({
     const [{ data: pool }, { data: group }, { count }] = await Promise.all([
       supabase
         .from("pickem_pools")
-        .select("name, lock_at")
+        .select("name, lock_at, is_public")
         .eq("id", poolId)
         .maybeSingle(),
       supabase.from("groups").select("name").eq("id", id).maybeSingle(),
@@ -33,7 +33,7 @@ export default async function Image({
     ]);
     if (pool) {
       title = pool.name;
-      subtitle = `${group?.name ?? "The Big Board"} · ${count ?? 0} games`;
+      subtitle = `${pool.is_public ? "Open to anyone" : (group?.name ?? "The Big Board")} · ${count ?? 0} games`;
     }
   } catch {
     // Generic card — a missing pool never breaks the preview.

@@ -104,6 +104,7 @@ export interface OpenPoolCardData {
   format: "pickem" | "over_under" | "survivor";
   info: string; // lock / start line, ET
   href: string;
+  lockAt?: string;
   weekly: boolean; // The Weekly: goes to the top of everyone's board
 }
 
@@ -177,6 +178,7 @@ export async function loadOpenPoolDiscovery(
       format: p.variant === "over_under" ? "over_under" : "pickem",
       info: openLockLabel(p.lock_at),
       href: `/groups/${p.group_id}/pickem/${p.id}`,
+      lockAt: p.lock_at,
       weekly: weeklyIds.has(p.id),
     });
   }

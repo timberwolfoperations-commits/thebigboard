@@ -17,6 +17,7 @@ import { assess } from "@/lib/auto-award";
 import { SETTLE_HOURS } from "@/lib/auto-award-logic";
 import { copyPicks, setWeeklyRepeats } from "@/lib/weekly-actions";
 import type { SidePicks } from "@/lib/pick-look";
+import { deadlineVerb, inSoFar, loadDeadlines, loadEntrantCounts, poolDeadline } from "@/lib/deadline";
 import { bestSource, type PickSource } from "@/lib/weekly-logic";
 import { joinOpenPool } from "@/lib/open-pool-actions";
 import { isSiteCommissioner } from "@/lib/commissioner";
@@ -65,7 +66,7 @@ export async function generateMetadata({
     const [{ data: pool }, { data: group }, { count }] = await Promise.all([
       supabase
         .from("pickem_pools")
-        .select("name, lock_at")
+        .select("name, lock_at, is_public")
         .eq("id", poolId)
         .maybeSingle(),
       supabase.from("groups").select("name").eq("id", id).maybeSingle(),
@@ -84,7 +85,9 @@ export async function generateMetadata({
       hour: "numeric",
       minute: "2-digit",
     });
-    const description = `${group?.name ?? "A pool"} · ${count ?? 0} games · locks ${lock} ET`;
+    const description = pool.is_public
+      ? `Open to anyone. ${count ?? 0} games, and each one locks at kickoff.`
+      : `${group?.name ?? "A pool"} · ${count ?? 0} games · locks ${lock} ET`;
     return {
       title,
       description,
@@ -117,7 +120,7 @@ export default async function PickemPoolPage({
       const [{ data: pool }, { data: group }, { count }] = await Promise.all([
         service
           .from("pickem_pools")
-          .select("name, lock_at")
+          .select("name, lock_at, is_public")
           .eq("id", poolId)
           .maybeSingle(),
         service.from("groups").select("name").eq("id", id).maybeSingle(),
@@ -131,12 +134,14 @@ export default async function PickemPoolPage({
       return (
         <div className="space-y-5">
           <div>
-            <Link
-              href={`/groups/${id}`}
-              className="text-[13px] text-slate-500 underline-offset-4 hover:underline"
-            >
-              ← {group?.name ?? "Group"}
-            </Link>
+            {!pool.is_public && (
+              <Link
+                href={`/groups/${id}`}
+                className="text-[13px] text-slate-500 underline-offset-4 hover:underline"
+              >
+                ← {group?.name ?? "Group"}
+              </Link>
+            )}
             <h1 className="mt-1.5 font-display text-4xl font-bold leading-none">
               {pool.name}
             </h1>
@@ -144,6 +149,8 @@ export default async function PickemPoolPage({
               {count ?? 0} games ·{" "}
               {locked ? (
                 <span className="font-semibold text-red-600">locked</span>
+              ) : pool.is_public ? (
+                <span>each one locks at kickoff</span>
               ) : (
                 <span>
                   locks <span className="font-semibold">{fmtLock(pool.lock_at)} ET</span>
@@ -192,14 +199,17 @@ export default async function PickemPoolPage({
       .maybeSingle();
     if (!guest) {
       const over = new Date(pool.lock_at).getTime() <= Date.now();
+      const [dues, counts] = await Promise.all([loadDeadlines([pool], Date.now()), loadEntrantCounts([poolId])]);
+      const due = dues.get(poolId)!;
       return (
         <div className="py-4">
           <h1 className="font-display text-[2.6rem] font-extrabold leading-none [text-wrap:balance]">{pool.name}</h1>
           <p className="mt-3 text-lg text-slate-600">
             {over
               ? "This one has locked, but you can still see how it went."
-              : `Free to play, open to anyone. Each game locks at kickoff, the last one ${fmtLock(pool.lock_at)} ET.`}
+              : `Free to play, open to anyone. ${deadlineVerb(due.kind)} ${fmtLock(due.at)} ET.`}
           </p>
+          <p className="mt-2 text-lg font-bold">{inSoFar(counts.get(poolId) ?? 0)}</p>
           <form action={joinOpenPool.bind(null, "pickem", poolId)} className="mt-6">
             <SubmitButton>{over ? "See the board" : "I'm in"}</SubmitButton>
           </form>
@@ -249,6 +259,10 @@ export default async function PickemPoolPage({
   const nowMs = Date.now();
   const locked = new Date(pool.lock_at).getTime() <= nowMs;
   const isOverUnder = pool.variant === "over_under";
+  // Props all lock together; games lock one at a time.
+  const due = isOverUnder
+    ? { at: pool.lock_at as string, kind: "pool" as const }
+    : poolDeadline(pool.lock_at, gameList.map((g: any) => g.starts_at), nowMs);
   const isConfidence = pool.variant === "confidence";
 
   // Per-game reveal for standard pick'em: a game's picks go public once
@@ -454,7 +468,8 @@ export default async function PickemPoolPage({
           })
         : poolOpenText({
             pool: pool.name,
-            lock: fmtLock(pool.lock_at),
+            lock: fmtLock(due.at),
+            kind: due.kind,
             inCount: board.length,
             missing: ((memberRows ?? []) as any[])
               .filter((m) => !inIds.has(m.user_id))
@@ -491,7 +506,8 @@ export default async function PickemPoolPage({
       <ChatBoard
         me={user.id}
         pool={pool.name}
-        lock={fmtLock(pool.lock_at)}
+        lock={fmtLock(due.at)}
+        lockKind={due.kind}
         url={await siteUrl(`/groups/${id}/pickem/${poolId}`)}
         phase={allFinal ? "final" : anyDecided ? "race" : "open"}
         imageBase={`/api/results?kind=pickem&pool=${poolId}`}
@@ -724,7 +740,7 @@ export default async function PickemPoolPage({
           groups={myGroups}
           currentKey={`pickem:${poolId}`}
           currentName={pool.name}
-          currentGroupName={myGroups.find((g) => g.id === id)?.name}
+          currentGroupName={pool.is_weekly ? "Everyone" : myGroups.find((g) => g.id === id)?.name}
           seasonHref={
             seasonLink
               ? `/groups/${seasonLink.season.group_id}/pickem/season/${seasonLink.season.id}`
@@ -747,11 +763,12 @@ export default async function PickemPoolPage({
             <span className="font-semibold text-red-600">locked</span>
           ) : (
             <span>
-              locks <span className="font-semibold">{fmtLock(pool.lock_at)} ET</span>
+              {deadlineVerb(due.kind).toLowerCase()} <span className="font-semibold">{fmtLock(due.at)} ET</span>
             </span>
           )}
         </p>
-        {allTime && (
+        {!locked && <p className="mt-1 text-[15px] font-bold">{inSoFar(board.length)}</p>}
+        {!pool.is_weekly && allTime && (
           <p className="mt-2 text-sm text-slate-500">
             All-time in {allTime.groupName} —{" "}
             <span className="font-semibold text-slate-700">

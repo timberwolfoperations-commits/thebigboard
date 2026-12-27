@@ -225,6 +225,12 @@ export async function loadMyPools(supabase: any, userId: string): Promise<MyPool
     });
   }
 
+  // The Weekly is everybody's, whichever chat hosts it (migration 037; before
+  // it, this comes back empty).
+  const { data: weekly } = await supabase.from("pickem_pools").select("id").eq("is_weekly", true);
+  const weeklyIds = new Set(((weekly ?? []) as any[]).map((p) => p.id));
+  for (const p of pools) if (weeklyIds.has(p.id)) p.groupName = "Everyone";
+
   for (const p of pools) {
     p.statusText = `${p.groupName} · ${p.needsAction ? "needs your pick" : p.settled ? "settled" : "open"}`;
   }

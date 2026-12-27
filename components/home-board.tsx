@@ -3,6 +3,7 @@
 import { useState, type ReactNode } from "react";
 import Link from "next/link";
 import ChatFilter, { type Chat } from "@/components/chat-filter";
+import { EVERYONE } from "@/lib/everyone";
 import Sticker from "@/components/sticker";
 import LiveGames, { type LiveCardData } from "@/components/happening-pool-card";
 
@@ -50,7 +51,7 @@ export default function HomeBoard({
   const [chat, setChat] = useState<string | null>(initialChat);
   const colors = Object.fromEntries(chats.map((c) => [c.id, c]));
   const mine = <T extends { groupId: string }>(list: T[]) =>
-    chat ? list.filter((x) => x.groupId === chat) : list;
+    chat ? list.filter((x) => x.groupId === chat || x.groupId === EVERYONE) : list;
   const waiting: Record<string, number> = {};
   for (const m of moves) waiting[m.groupId] = (waiting[m.groupId] ?? 0) + 1;
 

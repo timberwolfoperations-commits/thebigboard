@@ -8,6 +8,8 @@ import { loadHostNames, loadMyGuestPoolIds, loadOpenPoolDiscovery } from "@/lib/
 import { createServiceClient } from "@/lib/supabase/service";
 import { listMyPokerTurns } from "@/lib/poker/server";
 import { loadFinishedPoolIds } from "@/lib/finished-pools";
+import { deadlineVerb, inSoFar, loadDeadlines, loadEntrantCounts, type Deadline } from "@/lib/deadline";
+import { EVERYONE } from "@/lib/everyone";
 import HomeBoard, { type Move, type Row } from "@/components/home-board";
 import { colorOf, groupColors } from "@/lib/group-colors";
 import SetupBanner from "@/components/setup-banner";
@@ -73,17 +75,17 @@ const ET = "America/New_York";
 // "Locks 8:00 PM ET" today, "Locks Sat 8:00 PM ET" this week,
 // "Locks Oct 24 ET" beyond that. (Server renders in UTC — never format
 // a time without timeZone: ET.)
-function lockLabel(iso: string) {
+function lockLabel(iso: string, verb = "Locks") {
   const d = new Date(iso);
   const time = d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: ET });
   const dayKey = (x: Date) =>
     x.toLocaleDateString("en-US", { timeZone: ET, year: "numeric", month: "numeric", day: "numeric" });
-  if (dayKey(d) === dayKey(new Date())) return `Locks ${time} ET`;
+  if (dayKey(d) === dayKey(new Date())) return `${verb} ${time} ET`;
   const diffDays = Math.round((d.getTime() - Date.now()) / 86400000);
   if (diffDays >= 0 && diffDays < 7) {
-    return `Locks ${d.toLocaleDateString("en-US", { weekday: "short", timeZone: ET })} ${time} ET`;
+    return `${verb} ${d.toLocaleDateString("en-US", { weekday: "short", timeZone: ET })} ${time} ET`;
   }
-  return `Locks ${d.toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: ET })} ET`;
+  return `${verb} ${d.toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: ET })} ET`;
 }
 
 export default async function Dashboard({
@@ -201,6 +203,32 @@ export default async function Dashboard({
   const liveRoster = rosterList.filter((p) => !p.winner_user_id);
   const settledPickem = pickemList.filter((p) => p.winner_user_id || p.scratched);
   const livePickem = pickemList.filter((p) => !p.winner_user_id && !p.scratched);
+
+  // What to say about time: the next game to lock, not the last.
+  const deadlines = await loadDeadlines(
+    [
+      ...livePickem.filter((p) => p.variant !== "over_under" && new Date(p.lock_at).getTime() > now),
+      ...weeklyInvites.map((p) => ({ id: p.id, lock_at: p.lockAt! })),
+    ],
+    now
+  );
+  const headCounts = await loadEntrantCounts([
+    ...livePickem.filter((p) => p.variant !== "over_under" && new Date(p.lock_at).getTime() > now).map((p) => p.id as string),
+    ...weeklyInvites.map((p) => p.id),
+  ]);
+  const countLabel = (id: string) => (deadlines.has(id) ? `. ${inSoFar(headCounts.get(id) ?? 0)}` : "");
+  const dueLabel = (p: { id: string; lock_at?: string; lockAt?: string }) => {
+    const d: Deadline = deadlines.get(p.id) ?? { at: (p.lock_at ?? p.lockAt)!, kind: "pool" };
+    return lockLabel(d.at, deadlineVerb(d.kind));
+  };
+
+  // The Weekly belongs to everybody, whichever chat happens to host it.
+  // Its own query, so nothing breaks before migration 037.
+  const { data: weeklyRows } = pickemIds.length
+    ? await supabase.from("pickem_pools").select("id").eq("is_weekly", true).in("id", pickemIds)
+    : { data: [] as any[] };
+  const weeklyIds = new Set(((weeklyRows ?? []) as any[]).map((p) => p.id as string));
+  const ownerOf = (p: any): string => (weeklyIds.has(p.id) ? EVERYONE : p.group_id);
 
   // ---- my entries / picks, bets, poker turns --------------------------------
   // Everything in this batch is independent once the pool lists are
@@ -322,7 +350,7 @@ export default async function Dashboard({
     });
   }
   for (const p of weeklyInvites) {
-    actions.push({ href: p.href, title: p.name, groupId: p.groupId, cta: "Make your picks", detail: p.info });
+    actions.push({ href: p.href, title: p.name, groupId: EVERYONE, cta: "Make your picks", detail: `${dueLabel(p)}${countLabel(p.id)}` });
   }
   for (const p of liveRoster) {
     if (new Date(p.lock_at).getTime() > now && !enteredRoster.has(p.id)) {
@@ -348,9 +376,9 @@ export default async function Dashboard({
       actions.push({
         href: `/groups/${p.group_id}/pickem/${p.id}`,
         title: p.name,
-        groupId: p.group_id,
+        groupId: ownerOf(p),
         cta: picked > 0 ? "Finish picks" : "Make your picks",
-        detail: `${total > 1 && picked > 0 ? `${picked} of ${total} picked. ` : ""}${lockLabel(p.lock_at)}`,
+        detail: `${total > 1 && picked > 0 ? `${picked} of ${total} picked. ` : ""}${dueLabel(p)}${countLabel(p.id)}`,
       });
     }
   }
@@ -596,8 +624,8 @@ export default async function Dashboard({
 
   const rowBase = (p: any) => ({
     title: p.name as string,
-    groupId: p.group_id as string,
-    groupName: (groupName.get(p.group_id) as string) ?? "Open pool",
+    groupId: ownerOf(p),
+    groupName: weeklyIds.has(p.id) ? "Everyone" : ((groupName.get(p.group_id) as string) ?? "Open pool"),
   });
   const poolHref = (p: any) =>
     `/groups/${p.group_id}/${p.kind === "roster" ? "pools" : "pickem"}/${p.id}`;
@@ -617,7 +645,7 @@ export default async function Dashboard({
         key: `${p.kind}-${p.id}`,
         href: poolHref(p),
         value: !inFlight
-          ? lockLabel(p.lock_at)
+          ? dueLabel(p)
           : st?.rank != null
             ? `${ordinal(st.rank)} of ${st.count}`
             : "Playing",

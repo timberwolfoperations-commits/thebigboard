@@ -24,6 +24,7 @@ export default function ChatBoard({
   chats,
   pool,
   lock,
+  lockKind,
   url,
   phase,
   imageBase,
@@ -33,6 +34,7 @@ export default function ChatBoard({
   chats: (Chat & { members: { id: string; name: string }[] })[];
   pool: string;
   lock: string;
+  lockKind: "first" | "next" | "pool";
   url: string;
   phase: "open" | "race" | "final";
   imageBase: string;
@@ -51,10 +53,11 @@ export default function ChatBoard({
         ? poolOpenText({
             pool,
             lock,
+            kind: lockKind,
             inCount: shown.length,
             missing: chat.members.filter((m) => !inIds.has(m.id)).map((m) => m.name),
           })
-        : `${pool} is open. ${rows.length} in so far, and anyone can play:`
+        : `${poolOpenText({ pool, lock, kind: lockKind, inCount: rows.length, missing: [] }).replace(" Everybody's in.", "")} ${rows.length > 0 ? `${rows.length} in so far. ` : ""}Anyone can play:`
       : poolRaceText({
           pool: title,
           leaders: shown.length > 0 && shown[0].points > 0 ? shown.filter((r) => r.points === shown[0].points).map((r) => r.name) : [],
@@ -64,7 +67,12 @@ export default function ChatBoard({
 
   return (
     <section>
-      <h2 className="mb-2 font-display text-2xl font-extrabold">{phase === "open" ? "Who's in" : "Leaderboard"}</h2>
+      <div className="mb-2 flex items-baseline justify-between gap-4">
+        <h2 className="font-display text-2xl font-extrabold">{phase === "open" ? "Who's in" : "Leaderboard"}</h2>
+        <span className="text-[15px] font-semibold">
+          {chat ? `${shown.length} of ${chat.members.length}` : `${shown.length} ${shown.length === 1 ? "person" : "people"}`}
+        </span>
+      </div>
       <ChatFilter chats={chats} value={chatId} onChange={setChat} min={1} />
       {shown.length === 0 ? (
         <p className="mt-3 text-[15px] text-slate-600">

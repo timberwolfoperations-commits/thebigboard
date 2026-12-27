@@ -10,10 +10,15 @@ function names(list: string[], max = 4): string {
 export function poolOpenText(input: {
   pool: string;
   lock: string;
+  // When games lock one by one: is this the first of them, or the next?
+  kind?: "first" | "next" | "pool";
   inCount: number;
   missing: string[];
 }): string {
-  const head = `${input.pool} locks ${input.lock} ET.`;
+  const head =
+    input.kind === "first" || input.kind === "next"
+      ? `${input.pool}: ${input.kind} game locks ${input.lock} ET.`
+      : `${input.pool} locks ${input.lock} ET.`;
   if (input.missing.length === 0) return `${head} Everybody's in.`;
   const count = input.inCount === 0 ? "Nobody's in yet." : `${input.inCount} in so far.`;
   return `${head} ${count} Still waiting on: ${names(input.missing)}.`;
