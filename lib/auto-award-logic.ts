@@ -47,7 +47,7 @@ export function settleVerdict(input: {
     const more = input.missingStats.length - 3;
     return {
       state: "hold",
-      reason: `No stats for ${shown}${more > 0 ? ` and ${more} more` : ""}. Check whether they played before you award it.`,
+      reason: `Check who played before you award it. No stats for: ${shown}${more > 0 ? ` and ${more} more` : ""}`,
     };
   }
   if (input.topPoints <= 0) return { state: "hold", reason: "Nobody scored a point." };
